@@ -5,13 +5,13 @@ const charts = (() => {
   const _instances = {};
 
   const COLORS = {
-    primary: '#5b6af0', success: '#22c55e', danger: '#ef4444',
-    warning: '#f59e0b', navy: '#1a1f36', muted: '#94a3b8',
+    primary: '#0a0a0a', success: '#22c55e', danger: '#ef4444',
+    warning: '#f59e0b', navy: '#0a0a0a', muted: '#a1a1aa',
     successBg: 'rgba(34,197,94,0.12)', dangerBg: 'rgba(239,68,68,0.12)',
-    primaryBg: 'rgba(91,106,240,0.12)', gridLine: 'rgba(0,0,0,0.05)'
+    primaryBg: 'rgba(10,10,10,0.12)', gridLine: 'rgba(0,0,0,0.05)'
   };
 
-  const BASE_FONT = { family: 'Inter, sans-serif', size: 12, color: '#64748b' };
+  const BASE_FONT = { family: 'Inter, sans-serif', size: 12, color: '#71717a' };
 
   function _destroy(id) {
     if (_instances[id]) { try { _instances[id].destroy(); } catch(e){} delete _instances[id]; }
@@ -22,11 +22,11 @@ const charts = (() => {
       responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { backgroundColor: '#1a1f36', titleFont: { ...BASE_FONT, size: 13, weight: '600' }, bodyFont: BASE_FONT, padding: 10, cornerRadius: 8 }
+        tooltip: { backgroundColor: '#0a0a0a', titleFont: { ...BASE_FONT, size: 13, weight: '600' }, bodyFont: BASE_FONT, padding: 10, cornerRadius: 8 }
       },
       scales: {
-        x: { grid: { color: COLORS.gridLine }, ticks: { font: BASE_FONT, color: '#94a3b8' } },
-        y: { grid: { color: COLORS.gridLine }, ticks: { font: BASE_FONT, color: '#94a3b8' } }
+        x: { grid: { color: COLORS.gridLine }, ticks: { font: BASE_FONT, color: '#a1a1aa' } },
+        y: { grid: { color: COLORS.gridLine }, ticks: { font: BASE_FONT, color: '#a1a1aa' } }
       },
       ...overrides
     };
@@ -57,8 +57,8 @@ const charts = (() => {
       options: _baseOptions({
         plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false, callbacks: { label: ttFmt } } },
         scales: {
-          x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: BASE_FONT, color: '#94a3b8' } },
-          y: { grid: { color: COLORS.gridLine }, ticks: { callback: yFmt, font: BASE_FONT, color: '#94a3b8' } }
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: BASE_FONT, color: '#a1a1aa' } },
+          y: { grid: { color: COLORS.gridLine }, ticks: { callback: yFmt, font: BASE_FONT, color: '#a1a1aa' } }
         }
       })
     });

@@ -82,7 +82,7 @@
 }
 .alert-banner.warning { background: var(--warning-bg); border-color: rgba(245,158,11,0.3); color: var(--warning); }
 .alert-banner.danger { background: var(--danger-bg); border-color: rgba(239,68,68,0.3); color: var(--danger); }
-.alert-banner.info { background: var(--info-bg); border-color: rgba(59,130,246,0.3); color: var(--info); }
+.alert-banner.info { background: var(--info-bg); border-color: rgba(10,10,10,0.3); color: var(--info); }
 
 /* ── Rule Checklist ────────────────────────── */
 .rule-check { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-light); }
@@ -160,11 +160,11 @@
 .sim-inputs-bar .form-group { flex: 1; min-width: 130px; margin-bottom: 0; }
 .sim-bucket-tables { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
 .sim-bucket-card { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
-.sim-bucket-card.breakeven { border-top: 3px solid #94a3b8; }
+.sim-bucket-card.breakeven { border-top: 3px solid #a1a1aa; }
 .sim-bucket-card.losing    { border-top: 3px solid var(--danger); }
 .sim-bucket-card.winning   { border-top: 3px solid var(--success); }
 .sim-bucket-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.sim-bucket-card.breakeven .sim-bucket-title { color: #64748b; }
+.sim-bucket-card.breakeven .sim-bucket-title { color: #71717a; }
 .sim-bucket-card.losing    .sim-bucket-title { color: var(--danger); }
 .sim-bucket-card.winning   .sim-bucket-title { color: var(--success); }
 .sim-bucket-table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -226,7 +226,7 @@
 /* ── Discipline score ──────────────────────── */
 .score-circle {
   width: 96px; height: 96px; border-radius: 50%;
-  background: conic-gradient(var(--primary) var(--pct, 0%), #f1f5f9 0%);
+  background: conic-gradient(var(--primary) var(--pct, 0%), #f4f4f5 0%);
   display: flex; align-items: center; justify-content: center; position: relative;
 }
 .score-circle::before {

@@ -203,7 +203,7 @@
     position: fixed;
     bottom: 72px; /* above bottom nav */
     left: 0; right: 0;
-    background: var(--surface-elevated, #1a1d2e);
+    background: var(--surface-elevated, #18181b);
     border-radius: 20px 20px 0 0;
     border-top: 1px solid var(--border);
     z-index: 1000;
@@ -295,7 +295,7 @@
     padding: 12px 14px;
     font-size: 12px;
     line-height: 1.6;
-    color: var(--text-secondary, #a0a8c0);
+    color: var(--text-secondary, #a1a1aa);
     white-space: pre-wrap;
   }
 
@@ -345,7 +345,7 @@
   }
 
   .mobile-nav-tab.active {
-    color: var(--accent, #5b6af0);
+    color: var(--accent, #0a0a0a);
   }
 
   .mobile-nav-tab.active::before {
@@ -353,7 +353,7 @@
     position: absolute;
     top: 0; left: 25%; right: 25%;
     height: 2px;
-    background: var(--accent, #5b6af0);
+    background: var(--accent, #0a0a0a);
     border-radius: 0 0 2px 2px;
   }
 

@@ -77,7 +77,7 @@ const capitalModule = (() => {
     if (!ctx) return;
     _equityChart = new Chart(ctx, {
       type: 'line',
-      data: { labels, datasets: [{ label:'Equity', data, borderColor:'#5b6af0', backgroundColor:'rgba(91,106,240,0.1)', fill:true, tension:0.3, pointRadius:1.5, borderWidth:2 }] },
+      data: { labels, datasets: [{ label:'Equity', data, borderColor:'#0a0a0a', backgroundColor:'rgba(10,10,10,0.1)', fill:true, tension:0.3, pointRadius:1.5, borderWidth:2 }] },
       options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ font:{size:10}, maxTicksLimit:10 } }, y:{ ticks:{ font:{size:10}, callback: v => '₹'+(v/1000).toFixed(0)+'K' } } } }
     });
   }

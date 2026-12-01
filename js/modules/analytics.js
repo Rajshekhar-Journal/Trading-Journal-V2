@@ -71,11 +71,11 @@ const analyticsModule = (() => {
     const paperBtn = document.getElementById('anl-mode-paper');
     if (realBtn && paperBtn) {
       if (mode === 'real') {
-        realBtn.style.background  = '#4f46e5'; realBtn.style.color  = '#ffffff'; realBtn.style.fontWeight = '700';
-        paperBtn.style.background = 'transparent'; paperBtn.style.color = '#a5b4fc'; paperBtn.style.fontWeight = '600';
+        realBtn.style.background  = '#0a0a0a'; realBtn.style.color  = '#ffffff'; realBtn.style.fontWeight = '700';
+        paperBtn.style.background = 'transparent'; paperBtn.style.color = '#a1a1aa'; paperBtn.style.fontWeight = '600';
       } else {
-        paperBtn.style.background = '#4f46e5'; paperBtn.style.color  = '#ffffff'; paperBtn.style.fontWeight = '700';
-        realBtn.style.background  = 'transparent'; realBtn.style.color  = '#a5b4fc'; realBtn.style.fontWeight = '600';
+        paperBtn.style.background = '#0a0a0a'; paperBtn.style.color  = '#ffffff'; paperBtn.style.fontWeight = '700';
+        realBtn.style.background  = 'transparent'; realBtn.style.color  = '#a1a1aa'; realBtn.style.fontWeight = '600';
       }
     }
     const banner = document.getElementById('anl-paper-banner');
@@ -131,7 +131,7 @@ const analyticsModule = (() => {
     const dailyArr = calc.getDailyPnl(trades);
     const labels = dailyArr.map(d => d.date.slice(5));
     const cumData = dailyArr.map(d => d.cumPnl);
-    _charts.push(_makeLineChart('anl-equity-chart', labels, cumData, 'Cumulative P&L', '#5b6af0'));
+    _charts.push(_makeLineChart('anl-equity-chart', labels, cumData, 'Cumulative P&L', '#0a0a0a'));
 
     // Trade P&L Sequence Chart
     const seqSorted = trades.slice().sort((a,b) => {
@@ -178,7 +178,7 @@ const analyticsModule = (() => {
     if (mode === 'pnl') {
       if (titleEl) titleEl.textContent = 'Cumulative P&L';
       const cumData = dailyArr.map(d => d.cumPnl);
-      _charts.push(_makeLineChart('anl-equity-chart', labels, cumData, 'Cumulative P&L', '#5b6af0'));
+      _charts.push(_makeLineChart('anl-equity-chart', labels, cumData, 'Cumulative P&L', '#0a0a0a'));
     } else {
       if (titleEl) titleEl.textContent = 'Cumulative Equity';
       const capital     = await db.getCapital();
@@ -342,7 +342,7 @@ const analyticsModule = (() => {
       if (daysCtx) {
         _charts.push(new Chart(daysCtx, {
           type: 'bar',
-          data: { labels: names, datasets: [{ label: 'Avg Days', data: daysData, backgroundColor: 'rgba(91,106,240,0.7)', borderColor: '#5b6af0', borderWidth: 1.5 }] },
+          data: { labels: names, datasets: [{ label: 'Avg Days', data: daysData, backgroundColor: 'rgba(10,10,10,0.7)', borderColor: '#0a0a0a', borderWidth: 1.5 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 } } }, y: { ticks: { font: { size: 10 }, callback: v => v + 'd' } } } }
         }));
       }
@@ -352,7 +352,13 @@ const analyticsModule = (() => {
   // ── TAB 4: Risk Analytics ──────────────────────────────────────────────────
   async function _tabRisk(el, trades) {
     const openTrades = await db.getOpenTrades();
-    const heat = calc.getPortfolioHeat(openTrades);
+    const capital    = await db.getCapital();
+    const allClosed  = await db.getClosedTrades();
+    const equity     = calc.getCurrentEquity(capital, calc.getTotalPnl(allClosed));
+    const currentR   = calc.getCurrentR(equity, await db.getSettings());
+    // getPortfolioHeat needs equity to compute %; divide by currentR to get R-multiple
+    const heatPct  = calc.getPortfolioHeat(openTrades, equity);
+    const heat     = currentR > 0 ? (heatPct / 100 * equity) / currentR : 0;
     const violations = trades.filter(t => !t.ruleFollowed);
     const settings = await db.getSettings();
     const maxHeat = settings?.riskManagement?.maxPortfolioHeat || 4;
@@ -610,7 +616,7 @@ const analyticsModule = (() => {
   function _simRow(label, value) {
     return `<div class="settings-row"><div class="settings-row-label">${label}</div><div class="fw-600">${value}</div></div>`;
   }
-  function _makeLineChart(id, labels, data, label, color='#5b6af0') {
+  function _makeLineChart(id, labels, data, label, color='#0a0a0a') {
     const ctx = document.getElementById(id)?.getContext('2d');
     if (!ctx) return null;
     return new Chart(ctx, { type: 'line', data: { labels, datasets: [{ label, data, borderColor: color, backgroundColor: color + '15', fill: true, tension: 0.3, pointRadius: 2, borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { font: { size: 10 }, maxTicksLimit: 8 } }, y: { ticks: { font: { size: 10 } } } } } });
@@ -630,7 +636,7 @@ const analyticsModule = (() => {
     const datasets = [
       { label: 'Win',        data: points.filter(p => p.result === 'Win').map(p => ({ x: p.x, y: p.y })),        backgroundColor: 'rgba(34,197,94,0.65)',  pointRadius: 6 },
       { label: 'Loss',       data: points.filter(p => p.result === 'Loss').map(p => ({ x: p.x, y: p.y })),       backgroundColor: 'rgba(239,68,68,0.65)',  pointRadius: 6 },
-      { label: 'Break-even', data: points.filter(p => p.result === 'Break-even').map(p => ({ x: p.x, y: p.y })), backgroundColor: 'rgba(148,163,184,0.65)', pointRadius: 6 },
+      { label: 'Break-even', data: points.filter(p => p.result === 'Break-even').map(p => ({ x: p.x, y: p.y })), backgroundColor: 'rgba(161,161,170,0.65)', pointRadius: 6 },
     ];
     return new Chart(ctx, {
       type: 'scatter',
