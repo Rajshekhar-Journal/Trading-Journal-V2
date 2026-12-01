@@ -239,11 +239,11 @@ const tradesModule = (() => {
       el.appendChild(chartEl);
       const chart = LC.createChart(chartEl, {
         width: w, height: 500,
-        layout: { background: { color: '#ffffff' }, textColor: '#334155', fontSize: 11 },
-        grid:   { vertLines: { color: '#f1f5f9' }, horzLines: { color: '#f1f5f9' } },
+        layout: { background: { color: '#ffffff' }, textColor: '#3f3f46', fontSize: 11 },
+        grid:   { vertLines: { color: '#f4f4f5' }, horzLines: { color: '#f4f4f5' } },
         crosshair: { mode: LC.CrosshairMode.Normal },
-        rightPriceScale: { borderColor: '#e2e8f0', scaleMargins: { top: 0.12, bottom: 0.20 } },
-        timeScale: { borderColor: '#e2e8f0', timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderColor: '#e4e4e7', scaleMargins: { top: 0.12, bottom: 0.20 } },
+        timeScale: { borderColor: '#e4e4e7', timeVisible: true, secondsVisible: false },
       });
       const candleSeries = chart.addCandlestickSeries({
         upColor: '#26a69a', downColor: '#ef5350',
@@ -263,7 +263,7 @@ const tradesModule = (() => {
         if (i >= 19) ema20Data.push({ time: c.time, value: parseFloat(ema20.toFixed(4)) });
       });
       const emaSeries = chart.addLineSeries({
-        color: '#1e293b', lineWidth: 1.5, priceLineVisible: false,
+        color: '#27272a', lineWidth: 1.5, priceLineVisible: false,
         lastValueVisible: true, crosshairMarkerVisible: false,
       });
       emaSeries.setData(ema20Data);
@@ -382,7 +382,7 @@ const tradesModule = (() => {
       el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;">'
         + '<div style="font-size:32px">\ud83d\udcca</div>'
         + '<div style="font-size:14px;font-weight:600">' + trade.symbol + ' \u2014 chart unavailable</div>'
-        + '<div style="font-size:12px;color:#64748b">' + err.message + '</div>'
+        + '<div style="font-size:12px;color:#71717a">' + err.message + '</div>'
         + '<div style="display:flex;gap:8px;margin-top:8px">'
         + '<a href="https://www.tradingview.com/chart/?symbol=NSE:' + trade.symbol + '" target="_blank" class="btn btn-primary btn-sm">\u2197 TradingView</a>'
         + '<a href="https://www.nseindia.com/get-quotes/equity?symbol=' + encodeURIComponent(trade.symbol) + '" target="_blank" class="btn btn-secondary btn-sm">\ud83d\udcca NSE</a>'

@@ -67,7 +67,7 @@ const WatchlistModule = (() => {
       let statusCell, actionsCell;
 
       if (item.status === 'executed') {
-        statusCell  = `<span class="badge" style="background:rgba(99,102,241,0.15);color:#818cf8;border:1px solid rgba(99,102,241,0.4);padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600">&#10003; Executed</span>`;
+        statusCell  = `<span class="badge" style="background:rgba(10,10,10,0.15);color:#52525b;border:1px solid rgba(10,10,10,0.4);padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600">&#10003; Executed</span>`;
         actionsCell = `<button class="btn btn-secondary btn-sm" onclick="WatchlistModule._deleteItem('${item.id}')" title="Remove">&#128465;</button>`;
       } else if (item.status === 'triggered') {
         statusCell  = `<span class="badge" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600">&#9889; Triggered</span>`;

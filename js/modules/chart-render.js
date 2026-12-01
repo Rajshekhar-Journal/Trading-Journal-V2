@@ -10,7 +10,7 @@
  */
 const ChartRender = (() => {
   const IST = 19800;   // seconds: Lightweight Charts shows UTC, candles are shifted to read in IST
-  const COL = { up: '#10b981', down: '#ef4444', fill: '#2563eb', sl: '#dc2626', stop: '#dc2626', target: '#94a3b8', ema: '#f59e0b', exit: '#7c3aed', add: '#0d9488' };
+  const COL = { up: '#10b981', down: '#ef4444', fill: '#27272a', sl: '#dc2626', stop: '#dc2626', target: '#a1a1aa', ema: '#f59e0b', exit: '#27272a', add: '#0d9488' };
   const KIND_LABEL = { entry: 'Entry', add: '1R add', exit: 'Exit' };
   const kindOf = sn => sn.kind || (sn.rule_id === 'LC-02' ? 'add' : sn.rule_id === 'EXIT' ? 'exit' : 'entry');
   const num = v => Number(v) || 0;
@@ -19,8 +19,8 @@ const ChartRender = (() => {
     const chart = LightweightCharts.createChart(el, {
       height, width: el.clientWidth || 640,
       localization: { locale: 'en-IN' },
-      layout: { background: { type: 'solid', color: '#ffffff' }, textColor: '#475569', fontSize: 11 },
-      grid: { vertLines: { visible: false }, horzLines: { color: '#eef1f5' } },
+      layout: { background: { type: 'solid', color: '#ffffff' }, textColor: '#52525b', fontSize: 11 },
+      grid: { vertLines: { visible: false }, horzLines: { color: '#f4f4f5' } },
       timeScale: { borderVisible: false, timeVisible, secondsVisible: false },
       rightPriceScale: { borderVisible: false },
       handleScroll: interactive, handleScale: interactive,

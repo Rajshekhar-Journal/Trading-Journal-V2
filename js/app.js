@@ -180,8 +180,8 @@ const app = (() => {
     const bPct    = mh.breadthPct ?? null;
     const rsiStatus  = rsiVal == null ? 'No data' : rsiVal > thr.rsiOB ? 'Overbought' : rsiVal < thr.rsiOS ? 'Oversold' : 'Neutral';
     const bStatus    = bPct  == null ? 'No data' : bPct  > thr.breadthOB ? 'Overbought' : bPct < thr.breadthOS ? 'Oversold' : 'Neutral';
-    const rsiColor   = rsiVal == null ? 'var(--text-muted,#64748b)' : rsiVal > thr.rsiOB ? '#ef4444' : rsiVal < thr.rsiOS ? '#22c55e' : 'var(--text,#1e293b)';
-    const bColor     = bPct  == null ? 'var(--text-muted,#64748b)' : bPct  > thr.breadthOB ? '#ef4444' : bPct  < thr.breadthOS ? '#22c55e' : 'var(--text,#1e293b)';
+    const rsiColor   = rsiVal == null ? 'var(--text-muted,#71717a)' : rsiVal > thr.rsiOB ? '#ef4444' : rsiVal < thr.rsiOS ? '#22c55e' : 'var(--text,#27272a)';
+    const bColor     = bPct  == null ? 'var(--text-muted,#71717a)' : bPct  > thr.breadthOB ? '#ef4444' : bPct  < thr.breadthOS ? '#22c55e' : 'var(--text,#27272a)';
     const trendE     = mh.trend === 'Uptrend' ? '\u{1F7E2}' : mh.trend === 'Downtrend' ? '\u{1F534}' : '\u{1F7E1}';
 
     const noRsiData     = (mh.rsiHistory?.length     ?? 0) === 0;
@@ -190,9 +190,9 @@ const app = (() => {
     const content = `<div style="width:100%;min-width:0;">
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;">
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;">
-          <div style="font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Market Trend</div>
+          <div style="font-size:10px;color:#a1a1aa;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Market Trend</div>
           <div style="font-size:17px;font-weight:700;">${trendE} ${mh.trend || 'Unknown'}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:3px;line-height:1.4;">
+          <div style="font-size:10px;color:#71717a;margin-top:3px;line-height:1.4;">
             ${mh.trend === 'Uptrend' ? 'Price > EMA20 > EMA50' : mh.trend === 'Downtrend' ? 'Price < EMA20 < EMA50' : 'Mixed EMA signals'}
           </div>
           <div style="font-size:10px;margin-top:3px;font-weight:600;color:${mh.trend === 'Uptrend' ? '#22c55e' : mh.trend === 'Downtrend' ? '#ef4444' : '#f59e0b'};">
@@ -200,70 +200,70 @@ const app = (() => {
           </div>
         </div>
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;">
-          <div style="font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Breadth</div>
-          <div style="font-size:17px;font-weight:700;color:#5b6af0;">${mh.breadthClassification || 'Unknown'}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:2px;">Ratio: ${mh.breadthValue ? mh.breadthValue + 'x' : '—'} (above÷below EMA20)</div>
-          <div style="font-size:10px;margin-top:3px;color:#64748b;">${mh.guidance || 'Run Auto Fetch'}</div>
+          <div style="font-size:10px;color:#a1a1aa;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Breadth</div>
+          <div style="font-size:17px;font-weight:700;color:#0a0a0a;">${mh.breadthClassification || 'Unknown'}</div>
+          <div style="font-size:10px;color:#71717a;margin-top:2px;">Ratio: ${mh.breadthValue ? mh.breadthValue + 'x' : '—'} (above÷below EMA20)</div>
+          <div style="font-size:10px;margin-top:3px;color:#71717a;">${mh.guidance || 'Run Auto Fetch'}</div>
         </div>
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;">
-          <div style="font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">RSI (14)</div>
+          <div style="font-size:10px;color:#a1a1aa;font-weight:600;text-transform:uppercase;margin-bottom:4px;">RSI (14)</div>
           <div style="font-size:17px;font-weight:700;color:${rsiColor};">${rsiVal != null ? rsiVal.toFixed(1) : '—'}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:2px;">${rsiStatus}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:2px;line-height:1.3;">
+          <div style="font-size:10px;color:#71717a;margin-top:2px;">${rsiStatus}</div>
+          <div style="font-size:10px;color:#71717a;margin-top:2px;line-height:1.3;">
             ${rsiVal == null ? 'Run Auto Fetch' : rsiVal > thr.rsiOB ? 'Correction risk — avoid new longs' : rsiVal < thr.rsiOS ? 'Bounce likely — watch reversals' : 'Momentum balanced'}
           </div>
         </div>
         <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;">
-          <div style="font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Breadth %</div>
+          <div style="font-size:10px;color:#a1a1aa;font-weight:600;text-transform:uppercase;margin-bottom:4px;">Breadth %</div>
           <div style="font-size:17px;font-weight:700;color:${bColor};">${bPct != null ? bPct.toFixed(1) + '%' : '—'}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:2px;">${bStatus}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:2px;line-height:1.3;">
+          <div style="font-size:10px;color:#71717a;margin-top:2px;">${bStatus}</div>
+          <div style="font-size:10px;color:#71717a;margin-top:2px;line-height:1.3;">
             ${bPct == null ? 'Run Auto Fetch' : bPct > thr.breadthOB ? 'Market overextended — reversal risk' : bPct < thr.breadthOS ? 'Market washed out — watch for bounce' : 'Healthy broad participation'}
           </div>
         </div>
       </div>
 
-      <div style="font-size:11px;color:#5b6af0;margin-bottom:14px;margin-top:-6px;">
-        <a href="#" onclick="app.closeModal();app.navigate('settings');event.preventDefault();" style="color:#5b6af0;text-decoration:none;">
+      <div style="font-size:11px;color:#0a0a0a;margin-bottom:14px;margin-top:-6px;">
+        <a href="#" onclick="app.closeModal();app.navigate('settings');event.preventDefault();" style="color:#0a0a0a;text-decoration:none;">
           ℹ Learn how to read these metrics →
         </a>
-        <span style="color:#64748b;margin-left:8px;">(Settings → General → User Manual → Market Health)</span>
+        <span style="color:#71717a;margin-left:8px;">(Settings → General → User Manual → Market Health)</span>
       </div>
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <div style="font-size:11px;font-weight:700;color:#f59e0b;letter-spacing:1px;">RSI (14) — NIFTY 500 INDEX</div>
-          <div style="font-size:10px;color:#64748b;">OB <span style="color:#ef4444;">${thr.rsiOB}</span>&nbsp;|&nbsp;OS <span style="color:#22c55e;">${thr.rsiOS}</span></div>
+          <div style="font-size:10px;color:#71717a;">OB <span style="color:#ef4444;">${thr.rsiOB}</span>&nbsp;|&nbsp;OS <span style="color:#22c55e;">${thr.rsiOS}</span></div>
         </div>
-        <div id="mh-rsi-chart" style="height:195px;border-radius:8px;overflow:hidden;background:#0f172a;${noRsiData ? 'display:flex;align-items:center;justify-content:center;' : ''}">
-          ${noRsiData ? '<span style="color:#64748b;font-size:12px;">No history yet — click Auto Fetch to load</span>' : ''}
+        <div id="mh-rsi-chart" style="height:195px;border-radius:8px;overflow:hidden;background:#0a0a0a;${noRsiData ? 'display:flex;align-items:center;justify-content:center;' : ''}">
+          ${noRsiData ? '<span style="color:#71717a;font-size:12px;">No history yet — click Auto Fetch to load</span>' : ''}
         </div>
       </div>
 
       <div style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <div style="font-size:11px;font-weight:700;color:#22c55e;letter-spacing:1px;">% STOCKS ABOVE 20 EMA — NIFTY 500</div>
-          <div style="font-size:10px;color:#64748b;">OB <span style="color:#ef4444;">${thr.breadthOB}%</span>&nbsp;|&nbsp;OS <span style="color:#22c55e;">${thr.breadthOS}%</span></div>
+          <div style="font-size:10px;color:#71717a;">OB <span style="color:#ef4444;">${thr.breadthOB}%</span>&nbsp;|&nbsp;OS <span style="color:#22c55e;">${thr.breadthOS}%</span></div>
         </div>
-        <div id="mh-breadth-chart" style="height:195px;border-radius:8px;overflow:hidden;background:#0f172a;${noBreadthData ? 'display:flex;align-items:center;justify-content:center;' : ''}">
-          ${noBreadthData ? '<span style="color:#64748b;font-size:12px;">No history yet — click Auto Fetch to load</span>' : ''}
+        <div id="mh-breadth-chart" style="height:195px;border-radius:8px;overflow:hidden;background:#0a0a0a;${noBreadthData ? 'display:flex;align-items:center;justify-content:center;' : ''}">
+          ${noBreadthData ? '<span style="color:#71717a;font-size:12px;">No history yet — click Auto Fetch to load</span>' : ''}
         </div>
       </div>
 
       <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
-        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-bottom:10px;">Customise Thresholds</div>
+        <div style="font-size:11px;font-weight:600;color:#a1a1aa;margin-bottom:10px;">Customise Thresholds</div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;">
-          <div><label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:3px;">RSI Overbought</label>
+          <div><label style="font-size:10px;color:#a1a1aa;display:block;margin-bottom:3px;">RSI Overbought</label>
             <input class="form-input" type="number" id="mh-rsi-ob" value="${thr.rsiOB}" min="50" max="95" style="padding:6px;font-size:13px;"></div>
-          <div><label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:3px;">RSI Oversold</label>
+          <div><label style="font-size:10px;color:#a1a1aa;display:block;margin-bottom:3px;">RSI Oversold</label>
             <input class="form-input" type="number" id="mh-rsi-os" value="${thr.rsiOS}" min="5" max="50" style="padding:6px;font-size:13px;"></div>
-          <div><label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:3px;">Breadth OB %</label>
+          <div><label style="font-size:10px;color:#a1a1aa;display:block;margin-bottom:3px;">Breadth OB %</label>
             <input class="form-input" type="number" id="mh-breadth-ob" value="${thr.breadthOB}" min="50" max="100" style="padding:6px;font-size:13px;"></div>
-          <div><label style="font-size:10px;color:#94a3b8;display:block;margin-bottom:3px;">Breadth OS %</label>
+          <div><label style="font-size:10px;color:#a1a1aa;display:block;margin-bottom:3px;">Breadth OS %</label>
             <input class="form-input" type="number" id="mh-breadth-os" value="${thr.breadthOS}" min="0" max="50" style="padding:6px;font-size:13px;"></div>
         </div>
       </div>
-      <div style="font-size:10px;color:#64748b;margin-top:10px;text-align:right;">
+      <div style="font-size:10px;color:#71717a;margin-top:10px;text-align:right;">
         Last updated: ${mh.lastUpdated || 'Never'} &nbsp;|&nbsp; Source: Yahoo Finance (Nifty 500)
       </div>
     </div>`;
@@ -306,9 +306,9 @@ const app = (() => {
   function _renderMhCharts(mh, thr) {
     if (typeof LightweightCharts === 'undefined') return;
     const isDark  = document.documentElement.getAttribute('data-theme') !== 'light';
-    const bg      = isDark ? '#0f172a' : '#f8fafc';
-    const grid    = isDark ? '#1e293b' : '#e2e8f0';
-    const textCol = isDark ? '#94a3b8' : '#64748b';
+    const bg      = isDark ? '#0a0a0a' : '#fafafa';
+    const grid    = isDark ? '#27272a' : '#e4e4e7';
+    const textCol = isDark ? '#a1a1aa' : '#71717a';
     const baseOpts = {
       layout:     { background: { color: bg }, textColor: textCol, fontSize: 11 },
       grid:       { vertLines: { color: grid }, horzLines: { color: grid } },

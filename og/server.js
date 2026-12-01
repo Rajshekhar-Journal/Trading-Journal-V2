@@ -254,6 +254,31 @@ function createGateway({ dataDir = process.env.OG_DATA_DIR || path.join(__dirnam
     }
   }
 
+  // ── "Sync with broker now" pressed in the journal: it stamps exec_state.sync_requested_at; we pick it up here. ──
+  let syncReqHandled = null, syncReqPauseUntil = 0;
+  async function tickSyncRequest() {
+    if (!journalLinked() || Date.now() < syncReqPauseUntil) return null;
+    let row;
+    try {
+      const st = store(), uid = await st.userId();
+      row = (await st.select('exec_state', `select=sync_requested_at,last_sync_at&user_id=eq.${uid}`))[0];
+    } catch (e) {
+      // Column missing (migration 016 not run) or journal unreachable: look again in 10 minutes, quietly.
+      syncReqPauseUntil = Date.now() + 600000;
+      if (/sync_requested_at|42703|column/i.test(e.message)) log.warn('journal', 'sync_request_unavailable', 'Run migration 016 to enable "Sync with broker now" from the journal.');
+      return null;
+    }
+    const req = row && row.sync_requested_at;
+    if (!req || req === syncReqHandled) return null;
+    if (syncReqHandled === null && row.last_sync_at && Date.parse(row.last_sync_at) >= Date.parse(req)) { syncReqHandled = req; return null; }   // already done before this start
+    syncReqHandled = req;
+    if (Date.now() - Date.parse(req) > 10 * 60000) return null;   // old request (gateway was off): the normal sync covers it
+    const out = await tickSync();
+    log.audit('gateway', 'sync_requested', out ? 'Broker sync requested from the journal: done' : `Broker sync requested from the journal: failed${state.lastSyncError ? ' — ' + state.lastSyncError : (_liveToken() ? '' : ' — Kite login required')}`);
+    if (!out) { try { await sync().heartbeat(); } catch (_) { /* best effort */ } }
+    return out;
+  }
+
   async function completeKiteLogin(requestToken) {
     const cfg = config.load();
     if (!kiteConfigured()) throw new Error('Enter the Kite API details first.');
@@ -487,7 +512,7 @@ function createGateway({ dataDir = process.env.OG_DATA_DIR || path.join(__dirnam
         { pid: process.pid, node: process.version, listen: servers.map(s => `${s.address().address}:${s.address().port}`), tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
       tickIp().then(tickHeartbeat).then(tickSync).then(tickClock).catch(() => {});
       timers.push(setInterval(tickHeartbeat, cfg.heartbeatSec * 1000), setInterval(tickSync, cfg.brokerSyncSec * 1000), setInterval(tickIp, cfg.ipCheckSec * 1000),
-        setInterval(tickExecute, cfg.executeSec * 1000), setInterval(() => tickClock().catch(() => {}), (cfg.clockCheckSec || 3600) * 1000));
+        setInterval(tickExecute, cfg.executeSec * 1000), setInterval(() => tickSyncRequest().catch(() => {}), (cfg.syncRequestCheckSec || 10) * 1000), setInterval(() => tickClock().catch(() => {}), (cfg.clockCheckSec || 3600) * 1000));
       timers.forEach(t => t.unref && t.unref());
     }
     return servers[0].address().port;
@@ -499,7 +524,7 @@ function createGateway({ dataDir = process.env.OG_DATA_DIR || path.join(__dirnam
     await Promise.all(servers.splice(0).map(s => new Promise(r => s.close(r))));
   }
 
-  return { start, stop, state, config, secrets, log, tickIp, tickHeartbeat, tickSync, tickExecute, tickClock, flushAudit, gatewayEvent, completeKiteLogin, publicStatus };
+  return { start, stop, state, config, secrets, log, tickIp, tickHeartbeat, tickSync, tickExecute, tickClock, tickSyncRequest, flushAudit, gatewayEvent, completeKiteLogin, publicStatus };
 }
 
 if (require.main === module) {

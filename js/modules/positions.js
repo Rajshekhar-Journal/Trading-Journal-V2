@@ -135,8 +135,8 @@ const positionsModule = (() => {
     const _arrow = col => {
       if (_sortState.col !== col) return '<span style="color:var(--text-muted);font-size:10px;margin-left:3px">↕</span>';
       return _sortState.dir === 'asc'
-        ? '<span style="color:#5b6af0;font-size:10px;margin-left:3px">↑</span>'
-        : '<span style="color:#5b6af0;font-size:10px;margin-left:3px">↓</span>';
+        ? '<span style="color:#0a0a0a;font-size:10px;margin-left:3px">↑</span>'
+        : '<span style="color:#0a0a0a;font-size:10px;margin-left:3px">↓</span>';
     };
     const _th = (col, label) =>
       `<th data-sort="${col}" style="cursor:pointer;user-select:none;white-space:nowrap" onclick="positionsModule._sortTable('${col}')">${label}${_arrow(col)}</th>`;
@@ -224,7 +224,7 @@ const positionsModule = (() => {
         <td class="font-mono">₹${calc.formatNumber(trade.initialStop)}<div class="entry-pct ${pIS.cls}">${pIS.str}</div></td>
         <td class="font-mono">₹${calc.formatNumber(m.currentStop)}<div class="entry-pct ${pCS.cls}">${pCS.str}</div></td>
         <td class="font-mono" data-cmp-cell="${trade.id}" style="cursor:pointer" onclick="event.stopPropagation();positionsModule._showCmpModal('${trade.id}')" title="Click to update CMP">
-          ₹${calc.formatNumber(cmp)} <span style="color:#5b6af0;font-size:10px">✎</span>
+          ₹${calc.formatNumber(cmp)} <span style="color:#0a0a0a;font-size:10px">✎</span>
           <div class="entry-pct ${pCMP.cls}">${pCMP.str}</div></td>
         <td class="${chgCls} font-mono">${_s(chgPct)}${chgPct.toFixed(1)}%</td>
         <td class="${riskRCls} font-mono">
@@ -332,7 +332,7 @@ const positionsModule = (() => {
           <div class="metric-grid">
             <div class="metric-item"><div class="metric-label">Avg Entry</div><div class="metric-value">₹${calc.formatNumber(m.avgEntryPrice)}</div></div>
             <div class="metric-item">
-              <div class="metric-label">CMP <span style="color:#5b6af0;font-size:10px;cursor:pointer" onclick="positionsModule._showCmpModal('${tradeId}')">✎ Update</span></div>
+              <div class="metric-label">CMP <span style="color:#0a0a0a;font-size:10px;cursor:pointer" onclick="positionsModule._showCmpModal('${tradeId}')">✎ Update</span></div>
               <div class="metric-value">₹${calc.formatNumber(cmp)}<div class="entry-pct ${calc.pctFromEntry(cmp, m.avgEntryPrice, trade.direction).cls}">${calc.pctFromEntry(cmp, m.avgEntryPrice, trade.direction).str}</div></div>
             </div>
             ${m.avgExitPrice > 0 ? `<div class="metric-item"><div class="metric-label">Avg Exit</div><div class="metric-value">₹${calc.formatNumber(m.avgExitPrice)}<div class="entry-pct ${calc.pctFromEntry(m.avgExitPrice, m.avgEntryPrice, trade.direction).cls}">${calc.pctFromEntry(m.avgExitPrice, m.avgEntryPrice, trade.direction).str}</div></div></div>` : ''}
@@ -365,7 +365,7 @@ const positionsModule = (() => {
             <button class="quick-action-btn pyramid" onclick="positionsModule._showPyramidModal('${tradeId}')">Pyramid</button>
             <button class="quick-action-btn" onclick="positionsModule._showStopModal('${tradeId}')">Revise Stop</button>
             <button class="quick-action-btn" onclick="positionsModule._showNoteModal('${tradeId}')">Add Note</button>
-            <button class="quick-action-btn" onclick="positionsModule._showCmpModal('${tradeId}')" style="background:#e0e7ff;color:#5b6af0">Update CMP</button>
+            <button class="quick-action-btn" onclick="positionsModule._showCmpModal('${tradeId}')" style="background:#e4e4e7;color:#0a0a0a">Update CMP</button>
           </div>
 
           <div class="detail-tab-bar">
@@ -555,7 +555,7 @@ const positionsModule = (() => {
       </div>
       <div style="margin-top:10px;font-size:11px;color:var(--text-muted)">
         ℹ Phase 1: Manual entry. If Yahoo fetch fails (CORS), enter price from NSE/Zerodha manually.<br>
-        <a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(trade.symbol)}" target="_blank" style="color:#5b6af0">Open NSE Quote ↗</a>
+        <a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(trade.symbol)}" target="_blank" style="color:#0a0a0a">Open NSE Quote ↗</a>
       </div>
     </div>`;
     app.openModal(`Update CMP — ${trade.symbol}`, content, [
@@ -725,11 +725,11 @@ const positionsModule = (() => {
     setTimeout(() => _drawLightweightChart(trade, symbol, m, cmp), 80);
 
     return `
-      <div style="background:#0f172a;border-radius:12px;padding:12px;margin-top:4px;">
+      <div style="background:#0a0a0a;border-radius:12px;padding:12px;margin-top:4px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <div style="color:#e2e8f0;font-weight:600;font-size:14px;">📈 ${symbol} — Daily Chart</div>
+          <div style="color:#e4e4e7;font-weight:600;font-size:14px;">📈 ${symbol} — Daily Chart</div>
           <div style="display:flex;gap:6px;">
-            <span id="chart-status-${symbol}" style="font-size:11px;color:#64748b;">⏳ Loading data...</span>
+            <span id="chart-status-${symbol}" style="font-size:11px;color:#71717a;">⏳ Loading data...</span>
           </div>
         </div>
         <div id="lw-chart-${symbol}" style="width:100%;height:320px;border-radius:8px;overflow:hidden;"></div>
@@ -754,11 +754,11 @@ const positionsModule = (() => {
     const chart = LightweightCharts.createChart(container, {
       width:  container.clientWidth,
       height: 320,
-      layout: { background: { color: '#0f172a' }, textColor: '#94a3b8' },
-      grid:   { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+      layout: { background: { color: '#0a0a0a' }, textColor: '#a1a1aa' },
+      grid:   { vertLines: { color: '#27272a' }, horzLines: { color: '#27272a' } },
       crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
-      rightPriceScale: { borderColor: '#1e293b' },
-      timeScale: { borderColor: '#1e293b', timeVisible: false },
+      rightPriceScale: { borderColor: '#27272a' },
+      timeScale: { borderColor: '#27272a', timeVisible: false },
     });
 
     // Hollow candle series — body color driven by close vs prev close
@@ -832,7 +832,7 @@ const positionsModule = (() => {
         _addTargetLine(m.currentStop, '#ef4444', `SL ₹${calc.formatNumber(m.currentStop)}`);
         if (tlm) {
           if (tlm.hardStop !== m.currentStop) _addTargetLine(tlm.hardStop, '#f97316', `Hard stop ₹${calc.formatNumber(tlm.hardStop)}`);
-          [['T1', '#eab308'], ['T2', '#22c55e'], ['T5', '#3b82f6'], ['T10', '#a855f7']].forEach(([k, col]) =>
+          [['T1', '#eab308'], ['T2', '#22c55e'], ['T5', '#3f3f46'], ['T10', '#71717a']].forEach(([k, col]) =>
             _addTargetLine(tlm.targets[k], col, `${TLMRules.planOf(tlm)[k].r}R ₹${calc.formatNumber(tlm.targets[k])}`));
           const tr = TLMEngine.activeTranche(tlm);
           if (tr) _addTargetLine(tr.trail, '#f59e0b', `Trail ${TLMRules.planOf(tlm)[tr.id].r}R ₹${calc.formatNumber(tr.trail)}`);

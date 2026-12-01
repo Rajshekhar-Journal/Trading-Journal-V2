@@ -184,7 +184,7 @@ const MobileModule = (() => {
             <div class="mobile-card-symbol">${item.symbol || ''}</div>
             <div class="mobile-card-sector">${item.sector || '—'}</div>
           </div>
-          <span class="badge" style="font-size:11px;background:${isTrig ? 'rgba(245,158,11,0.15)' : 'rgba(99,102,241,0.12)'};color:${isTrig ? '#f59e0b' : '#818cf8'}">
+          <span class="badge" style="font-size:11px;background:${isTrig ? 'rgba(245,158,11,0.15)' : 'rgba(10,10,10,0.12)'};color:${isTrig ? '#f59e0b' : '#52525b'}">
             ${isTrig ? '⚡ Triggered' : '● Monitoring'}
           </span>
         </div>
@@ -311,7 +311,7 @@ const MobileModule = (() => {
       <div class="mobile-card-top">
         <div>
           <div class="mobile-card-symbol">${trade.symbol || ''}
-            ${isPaper ? '<span style="font-size:10px;color:#818cf8;font-weight:500"> Paper</span>' : ''}
+            ${isPaper ? '<span style="font-size:10px;color:#52525b;font-weight:500"> Paper</span>' : ''}
             <span style="font-size:11px;font-weight:400;color:var(--text-muted)"> ${trade.direction || 'Long'}</span>
           </div>
           <div class="mobile-card-sector">${trade.sector || '—'} · ${trade.entries?.[0]?.date || ''}</div>
@@ -392,7 +392,7 @@ const MobileModule = (() => {
         </div>
       </div>
       ${item.notes ? `<div class="sheet-section"><div class="sheet-section-title">Setup Thesis</div>
-        <div class="sheet-alert-box" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2)">${item.notes}</div></div>` : ''}
+        <div class="sheet-alert-box" style="background:rgba(10,10,10,0.05);border-color:rgba(10,10,10,0.2)">${item.notes}</div></div>` : ''}
     `);
   }
 

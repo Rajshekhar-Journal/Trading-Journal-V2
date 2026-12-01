@@ -128,3 +128,19 @@ test('clock check: offset from the server Date header, drift flagged past the se
   const none = await checkClock({ url: 'https://x', fetchImpl: async () => { throw new Error('offline'); } });
   assert.equal(none.ok, null);
 });
+
+test('"Sync with broker now" from the journal: the gateway sees the request and syncs once', async () => {
+  const { w, gw } = await ready();
+  await gw.completeKiteLogin('req1'); await gw.tickIp(); await gw.tickHeartbeat(); await settle();
+  const row = () => w.db.exec_state.find(r => r.user_id === w.uid);
+  const before = row().last_sync_at;
+  await new Promise(r => setTimeout(r, 5));
+  const req = new Date().toISOString();
+  row().sync_requested_at = req;
+  await gw.tickSyncRequest();
+  assert.ok(row().last_sync_at && row().last_sync_at !== before && Date.parse(row().last_sync_at) >= Date.parse(req));
+  assert.equal(row().sync_requested_at, req);       // the gateway's upsert keeps the request column
+  const n = row().last_sync_at;
+  await gw.tickSyncRequest();                       // same request again: not repeated
+  assert.equal(row().last_sync_at, n);
+});

@@ -124,13 +124,13 @@ const dashboardModule = (() => {
           <span class="stat-card-value" style="margin:0;">${portfolioHeat.toFixed(2)}%</span>
           <span class="badge ${heatBadge}" style="font-size:10px;">${heatLabel}</span>
         </div>
-        <div style="margin-top:3px;font-size:11px;color:#64748b;"><span class="prv-amt">${calc.formatCurrency(heatRs)}</span> at risk</div>
+        <div style="margin-top:3px;font-size:11px;color:#71717a;"><span class="prv-amt">${calc.formatCurrency(heatRs)}</span> at risk</div>
         <div style="margin-top:8px;">
-          <div style="height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;">
+          <div style="height:6px;border-radius:3px;background:#e4e4e7;overflow:hidden;">
             <div style="height:100%;width:${heatPct}%;background:${heatColor};border-radius:3px;transition:width 0.4s ease;"></div>
           </div>
-          <div style="margin-top:5px;font-size:10px;color:#94a3b8;">
-            Max Risk Allowed : ${maxHeat}% (<strong style="color:#64748b;"><span class="prv-amt">${calc.formatCurrency((maxHeat / 100) * equity)}</span></strong>)
+          <div style="margin-top:5px;font-size:10px;color:#a1a1aa;">
+            Max Risk Allowed : ${maxHeat}% (<strong style="color:#71717a;"><span class="prv-amt">${calc.formatCurrency((maxHeat / 100) * equity)}</span></strong>)
           </div>
         </div>
       </div>
@@ -144,12 +144,12 @@ const dashboardModule = (() => {
       <div class="stat-card" style="cursor:pointer;" onclick="app.showMarketHealthModal()" title="Click to update market health">
         <div class="stat-card-label">
           Market Health
-          <span style="font-size:10px;color:#5b6af0;margin-left:6px;">✎ update</span>
+          <span style="font-size:10px;color:#0a0a0a;margin-left:6px;">✎ update</span>
           <a href="https://chartschool.stockcharts.com/table-of-contents/market-analysis/market-breadth"
              target="_blank"
              onclick="event.stopPropagation()"
              title="Learn about Market Breadth"
-             style="font-size:10px;color:#94a3b8;margin-left:4px;text-decoration:none;">ℹ</a>
+             style="font-size:10px;color:#a1a1aa;margin-left:4px;text-decoration:none;">ℹ</a>
         </div>
         <div class="stat-card-value" style="font-size:20px;margin-top:2px;">
           ${trendEmoji} ${marketHealth.trend || 'Unknown'}
@@ -157,10 +157,10 @@ const dashboardModule = (() => {
         <div class="stat-card-sub" style="margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span>${breadthEmoji} ${bClass || '—'}</span>
           <span class="text-muted">•</span>
-          <span style="font-size:12px;color:#5b6af0;font-weight:500;">${marketHealth.guidance || '—'}</span>
+          <span style="font-size:12px;color:#0a0a0a;font-weight:500;">${marketHealth.guidance || '—'}</span>
         </div>
         ${marketHealth.lastUpdated
-          ? `<div style="font-size:10px;color:#94a3b8;margin-top:4px;">Updated ${calc.formatDate(marketHealth.lastUpdated)}</div>`
+          ? `<div style="font-size:10px;color:#a1a1aa;margin-top:4px;">Updated ${calc.formatDate(marketHealth.lastUpdated)}</div>`
           : ''}
       </div>
     `;
@@ -250,7 +250,7 @@ const dashboardModule = (() => {
       if (wrap) {
         const msg = document.createElement('div');
         msg.className = 'no-data chart-no-data';
-        msg.style.cssText = 'padding:40px 0;text-align:center;color:#94a3b8;';
+        msg.style.cssText = 'padding:40px 0;text-align:center;color:#a1a1aa;';
         msg.textContent = 'No closed trades in selected period';
         wrap.appendChild(msg);
       }
@@ -281,7 +281,7 @@ const dashboardModule = (() => {
       if (wrap) {
         const msg = document.createElement('div');
         msg.className = 'no-data bubble-no-data';
-        msg.style.cssText = 'padding:40px 0;text-align:center;color:#94a3b8;';
+        msg.style.cssText = 'padding:40px 0;text-align:center;color:#a1a1aa;';
         msg.textContent = 'No closed trades to display';
         wrap.appendChild(msg);
       }
@@ -328,9 +328,9 @@ const dashboardModule = (() => {
           <td>
             <div style="display:flex;align-items:center;gap:6px;">
               ${dirBadge}
-              <strong style="color:#1a1f36;">${trade.symbol}</strong>
+              <strong style="color:#0a0a0a;">${trade.symbol}</strong>
             </div>
-            <div style="font-size:11px;color:#94a3b8;">${trade.tradeType || 'Equity'} · ${trade.sector || ''}</div>
+            <div style="font-size:11px;color:#a1a1aa;">${trade.tradeType || 'Equity'} · ${trade.sector || ''}</div>
           </td>
           <td class="text-right">
             <span class="prv-amt">${calc.formatCurrency(m.exposure)}</span>

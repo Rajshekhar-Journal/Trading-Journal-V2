@@ -647,6 +647,16 @@ const db = (() => {
   // ════════════════════════════════════════════════════════════════════════
 
   /** Order Gateway health row, or null when migration 009 is not applied / the gateway never ran. */
+  /** Ask the Order Gateway to read the broker now (migration 016). Returns the request time. */
+  async function requestBrokerSync() {
+    const uid = _uid(); if (!uid) throw new Error('Not signed in');
+    const at = new Date().toISOString();
+    const { data, error } = await _sb().from('exec_state').update({ sync_requested_at: at }).eq('user_id', uid).select('user_id');
+    if (error) throw new Error(error.message);
+    if (!data || !data.length) throw new Error('The gateway has not reported yet — start it and link the journal account first.');
+    return at;
+  }
+
   async function getExecState() {
     const uid = _uid();
     if (!uid) return null;
@@ -776,7 +786,7 @@ const db = (() => {
     // Rule runner
     getRunnerStatus, tryRunnerLock, releaseRunnerLock,
     // Auto Trade Engine (read only)
-    getExecState, getOpenDrift, getBrokerSnapshot, getBrokerGtts, getOrderIntents, insertOrderIntent, decideIntent, markIntentBooked, getOrderAudit, getTgNotices, insertTgNotice, updateTgNotice,
+    getExecState, requestBrokerSync, getOpenDrift, getBrokerSnapshot, getBrokerGtts, getOrderIntents, insertOrderIntent, decideIntent, markIntentBooked, getOrderAudit, getTgNotices, insertTgNotice, updateTgNotice,
     // Paper Trades
     getPaperTrades, getOpenPaperTrades, getPaperTradeById, savePaperTrade, deletePaperTrade,
     // Compatibility

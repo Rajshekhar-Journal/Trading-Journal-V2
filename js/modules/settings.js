@@ -107,7 +107,7 @@ const settingsModule = (() => {
       </div>
 
       <div class="settings-section-header" style="margin-top:24px;">Market Health Thresholds</div>
-      <div style="font-size:12px;color:#64748b;margin-bottom:12px;">These control the Overbought/Oversold zones displayed in the Market Health dashboard charts.</div>
+      <div style="font-size:12px;color:#71717a;margin-bottom:12px;">These control the Overbought/Oversold zones displayed in the Market Health dashboard charts.</div>
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">RSI — Overbought Level</label>
@@ -422,7 +422,7 @@ const settingsModule = (() => {
         .um-content h4{font-size:11px;font-weight:700;color:var(--navy);margin:14px 0 5px;text-transform:uppercase;letter-spacing:0.5px}
         .um-content h4:first-child{margin-top:0}.um-content p{margin:0 0 10px}
         .um-content ul,.um-content ol{margin:0 0 10px;padding-left:20px}.um-content li{margin-bottom:4px}
-        .um-content code{background:rgba(91,106,240,0.12);color:var(--primary);padding:1px 5px;border-radius:3px;font-size:11px}
+        .um-content code{background:rgba(10,10,10,0.12);color:var(--primary);padding:1px 5px;border-radius:3px;font-size:11px}
         .um-content table td,.um-content table th{vertical-align:top}
       </style>`;
   }
@@ -481,13 +481,13 @@ const settingsModule = (() => {
         </div>
         <div class="form-group"><label class="form-label">Default trade management strategy</label>
           <select class="form-select" id="td-strategy">${TLMStrategies.list(settings).map(x => `<option value="${x.id}"${x.id === TLMStrategies.defaultId(settings) ? ' selected' : ''}>${x.name}</option>`).join('')}</select>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Used for new trades when none is chosen. Same setting as in <a href="#" onclick="settingsModule._goPage('alerts');return false;" style="color:#5b6af0">Trade Management &amp; Alerts →</a></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Used for new trades when none is chosen. Same setting as in <a href="#" onclick="settingsModule._goPage('alerts');return false;" style="color:#0a0a0a">Trade Management &amp; Alerts →</a></div>
         </div>
         <div class="form-group form-full">
           <label class="form-label">Current Computed RPT <span class="badge badge-primary" style="font-size:10px">${rm.riskMode || 'Dynamic'}</span></label>
-          <div class="form-input" style="background:#f8fafc;cursor:default;font-weight:600;color:#5b6af0;">₹${calc.formatNumber(computedRPT)}</div>
+          <div class="form-input" style="background:#fafafa;cursor:default;font-weight:600;color:#0a0a0a;">₹${calc.formatNumber(computedRPT)}</div>
           <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
-            ${rptMode} — <a href="#" onclick="settingsModule._goPage('risk');return false;" style="color:#5b6af0">Edit in Risk Management →</a>
+            ${rptMode} — <a href="#" onclick="settingsModule._goPage('risk');return false;" style="color:#0a0a0a">Edit in Risk Management →</a>
           </div>
         </div>
       </div>
@@ -522,7 +522,7 @@ const settingsModule = (() => {
         <div class="form-group"><label class="form-label">Warning Heat (%)</label><input class="form-input" type="number" id="rm-warnheat" step="0.1" min="0.1" max="20" value="${s.warningPortfolioHeat || 3}"></div>
         <div class="form-group"><label class="form-label">Max RPT (₹)</label><input class="form-input" type="number" id="rm-maxrpt" value="${s.maxRPT || 15000}"></div>
       </div>
-      <div style="font-size:11px;color:#64748b;margin-top:-8px;margin-bottom:12px;">
+      <div style="font-size:11px;color:#71717a;margin-top:-8px;margin-bottom:12px;">
         💡 <strong>Portfolio Heat %</strong> = Total ₹ at risk if all stops hit ÷ Account Equity &times; 100.
         Example: 5% means if every stop hits today, you lose 5% of your account.
       </div>
@@ -906,7 +906,7 @@ const settingsModule = (() => {
   function _tlmFlowSvg(p) {
     const t = TLMRules.targetPlan(p);
     const box = (x, y, w, title, sub, kind, on = true) => {
-      const fill = { gray: 'var(--bg)', stage: 'rgba(91,106,240,0.08)', red: 'rgba(239,68,68,0.08)', teal: 'rgba(16,185,129,0.10)' }[kind];
+      const fill = { gray: 'var(--bg)', stage: 'rgba(10,10,10,0.08)', red: 'rgba(239,68,68,0.08)', teal: 'rgba(16,185,129,0.10)' }[kind];
       const stroke = { gray: 'var(--border)', stage: 'var(--primary)', red: '#ef4444', teal: '#10b981' }[kind];
       const cx = x + w / 2;
       return `<g opacity="${on ? 1 : 0.55}">
@@ -978,7 +978,7 @@ const settingsModule = (() => {
   function _strategyFlowSvg(sp, p) {
     sp = TLMStrategies.normalise(sp);
     const box = (x, y, w, title, sub, kind) => {
-      const fill = { gray: 'var(--bg)', stage: 'rgba(91,106,240,0.08)', red: 'rgba(239,68,68,0.08)', teal: 'rgba(16,185,129,0.10)' }[kind];
+      const fill = { gray: 'var(--bg)', stage: 'rgba(10,10,10,0.08)', red: 'rgba(239,68,68,0.08)', teal: 'rgba(16,185,129,0.10)' }[kind];
       const stroke = { gray: 'var(--border)', stage: 'var(--primary)', red: '#ef4444', teal: '#10b981' }[kind];
       return `<g><rect x="${x}" y="${y}" width="${w}" height="52" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
         <text x="${x + w / 2}" y="${y + 20}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text)">${title}</text>
@@ -1647,6 +1647,9 @@ const settingsModule = (() => {
         + tile('Last broker sync', fmt(st.last_sync_at), online && st.last_sync_at ? true : null)
         + tile('Orders', modeText, ['confirm', 'auto_sell', 'auto_full'].includes(xp.mode) ? true : null)
         + '</div>'
+        + '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px">'
+        + '<button class="btn btn-secondary btn-sm" id="exSyncBtn" onclick="settingsModule._requestBrokerSync()"' + (online ? '' : ' disabled title="The gateway is offline"') + '>⟳ Sync with broker now</button>'
+        + '<span id="exSyncMsg" style="font-size:12.5px;color:var(--text-muted)">Reads holdings, orders and GTTs from Zerodha through the gateway. Nothing is sent to Zerodha.</span></div>'
         + (st.ip_status !== 'match' && online
           ? '<p style="margin:10px 0 0;font-size:13px;color:var(--text-muted)">Static IP: <strong style="color:' + col(st.ip_status === 'mismatch' ? false : null) + '">' + _escX(ipText) + '</strong> — the gateway sends no order until it matches the IP registered with Zerodha.</p>'
           : '');
@@ -1722,6 +1725,30 @@ const settingsModule = (() => {
       app.toast({ approved: 'Approved — the gateway will send it within a few seconds', rejected: 'Rejected', expired: 'This proposal had expired' }[status] || `Status: ${status}`, status === 'approved' ? 'success' : 'info');
     } catch (e) { app.toast(e.message, 'error'); }
     await _showPage('execution');
+  }
+
+  /** "Sync with broker now": the journal cannot reach the gateway, so it stamps a request the gateway picks up within ~10 s. */
+  async function _requestBrokerSync() {
+    const btn = document.getElementById('exSyncBtn'), msg = document.getElementById('exSyncMsg');
+    const say = (t, c) => { if (msg) { msg.textContent = t; msg.style.color = c || 'var(--text-muted)'; } };
+    if (btn) btn.disabled = true;
+    let at;
+    try { at = await db.requestBrokerSync(); }
+    catch (e) {
+      say(/sync_requested_at|column/i.test(e.message) ? 'Run migration 016 in Supabase first (adds the sync request).' : e.message, 'var(--danger, #ef4444)');
+      if (btn) btn.disabled = false; return;
+    }
+    say('Requested — waiting for the gateway…');
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      await new Promise(r => setTimeout(r, 3000));
+      const st = await db.getExecState();
+      if (st?.last_sync_at && new Date(st.last_sync_at) >= new Date(at)) { app.toast('Broker sync complete', 'success'); await _showPage('execution'); return; }
+      if (st?.updated_at && new Date(st.updated_at) >= new Date(at) && !st.broker_connected) { say('The gateway answered but Kite login is required — log in on the gateway page.', 'var(--danger, #ef4444)'); if (btn) btn.disabled = false; return; }
+      say(`Requested — waiting for the gateway… ${Math.round((Date.now() - t0) / 1000)} s`);
+    }
+    say('No answer in 60 s. Is the gateway running and updated to og-0.5.1? Check its page (Last sync error).', 'var(--warning, #f59e0b)');
+    if (btn) btn.disabled = false;
   }
 
   async function _proposeStop(symbol) {
@@ -1860,5 +1887,5 @@ const settingsModule = (() => {
     await _showPage(_activePage);
   }
 
-  return { init, _goPage, _saveExecution, _decideIntent, _proposeStop, _saveGeneral, _saveTrading, _saveRisk, _saveCharges, _calcCharges, _saveAlerts, _testTelegram, _connectTelegramButtons, _testTelegramApproval, _openLifecycleSettings, _openStrategyEditor, _deleteStrategy, _saveDefaultStrategy, _exportData, _importData, _checkUpdates, _verifySystem, _resetApp, _resetPage, _filterFormulas, _showChargesModal, _resetGovtCharges, _toggleExchange, _umToggle, _umExpandAll, _umCollapseAll };
+  return { init, _goPage, _saveExecution, _decideIntent, _requestBrokerSync, _proposeStop, _saveGeneral, _saveTrading, _saveRisk, _saveCharges, _calcCharges, _saveAlerts, _testTelegram, _connectTelegramButtons, _testTelegramApproval, _openLifecycleSettings, _openStrategyEditor, _deleteStrategy, _saveDefaultStrategy, _exportData, _importData, _checkUpdates, _verifySystem, _resetApp, _resetPage, _filterFormulas, _showChargesModal, _resetGovtCharges, _toggleExchange, _umToggle, _umExpandAll, _umCollapseAll };
 })();

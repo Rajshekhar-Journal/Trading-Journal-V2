@@ -12,22 +12,22 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --primary: #5b6af0;
-      --primary-dark: #4350d4;
-      --navy: #1a1f36;
-      --bg: #f4f6fb;
+      --primary: #0a0a0a;
+      --primary-dark: #262626;
+      --navy: #0a0a0a;
+      --bg: #ffffff;
       --card: #ffffff;
-      --border: #e8ecf0;
-      --text: #1a1f36;
-      --text-muted: #64748b;
+      --border: #e4e4e7;
+      --text: #0a0a0a;
+      --text-muted: #71717a;
       --danger: #ef4444;
       --success: #22c55e;
       --radius: 12px;
-      --shadow: 0 4px 24px rgba(91,106,240,0.10), 0 1px 4px rgba(0,0,0,0.06);
+      --shadow: 0 4px 24px rgba(10,10,10,0.10), 0 1px 4px rgba(0,0,0,0.06);
     }
     body {
       font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #0a0a0a 0%, #3f3f46 100%);
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -105,7 +105,7 @@
     }
     .form-input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(91,106,240,0.12);
+      box-shadow: 0 0 0 3px rgba(10,10,10,0.12);
       background: #fff;
     }
     .btn-login {
@@ -126,7 +126,7 @@
     }
     .btn-login:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(91,106,240,0.35);
+      box-shadow: 0 6px 20px rgba(10,10,10,0.35);
     }
     .btn-login:active { transform: translateY(0); }
     .btn-login:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
