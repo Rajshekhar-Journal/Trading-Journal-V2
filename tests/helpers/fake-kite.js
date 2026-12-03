@@ -195,6 +195,8 @@ function createFakeWorld({ apiKey = 'key123', apiSecret = 'sec456', clientId = '
         const incoming = JSON.parse(init.body);
         if (table === 'order_intents' && incoming.some(r => rows.some(x => x.user_id === r.user_id && x.intent_key === r.intent_key)))
           return json(409, { code: '23505', message: 'duplicate key value violates unique constraint "order_intents_user_key_uidx"' });
+        if (table === 'alert_log' && incoming.some(r => rows.some(x => x.id === r.id)))
+          return json(409, { code: '23505', message: 'duplicate key value violates unique constraint "alert_log_pkey"' });
         rows.push(...incoming); return new Response('', { status: 201 });
       }
       if (method === 'POST') {

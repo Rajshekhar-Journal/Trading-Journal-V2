@@ -28,7 +28,7 @@ const { createEntryExecutor } = require('./lib/entry-executor.js');
 const { createExitExecutor } = require('./lib/exit-executor.js');
 const { createEmergencyExit } = require('./lib/emergency-exit.js');
 const { createBooking } = require('./lib/booking.js');
-const { recordGttFills } = require('./lib/gtt-fills.js');
+const { recordGttFills, notifyGttFills } = require('./lib/gtt-fills.js');
 const { hashPassword, verifyPassword, createSessions } = require('./lib/admin-auth.js');
 const pages = require('./lib/pages.js');
 const { createLogger } = require('./lib/logger.js');
@@ -237,8 +237,12 @@ function createGateway({ dataDir = process.env.OG_DATA_DIR || path.join(__dirnam
     try {
       const out = await sync().syncOnce();
       state.lastSync = out.result; state.lastSyncError = null; state.drift = out.drift;
+      // Stop GTT sold shares (hard stop hit): Telegram notice always, once per order — written before booking, while the trade is still open.
+      const bookOn = !!config.load().bookGttFills;
+      try { await notifyGttFills({ store: store(), snapshot: out.raw, booking: bookOn, log: (k, v) => log(`[og] ${k}`, JSON.stringify(v)) }); }
+      catch (e) { log('[og] GTT fill notice failed:', e.message); }
       // Stop-GTT fills → journal (optional; reads the broker, writes only the journal).
-      if (config.load().bookGttFills) {
+      if (bookOn) {
         try {
           const lg = (k, v) => log(`[og] ${k}`, JSON.stringify(v));
           const made = await recordGttFills({ store: store(), snapshot: out.raw, log: lg });

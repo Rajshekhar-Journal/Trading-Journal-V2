@@ -229,3 +229,17 @@ test('stop-GTT fill booking: a filled GTT order is booked once as the exit; off 
   const t = w.db.trades[0];
   assert.deepEqual([[...t.partial_exits.map(x => x.qty), t.final_exit && t.final_exit.qty].sort(), w.db.order_intents.map(x => x.booking).sort()], [[40, 60], ['booked_final', 'booked_partial']]);
 });
+
+test('stop GTT sold (hard stop hit): one Telegram notice per order, booked or not, never repeated', async () => {
+  for (const book of [false, true]) {
+    const { w, gw } = await gapDown({ mode: 'off' });
+    Object.assign(w.orders[0], { status: 'COMPLETE', filled_quantity: 100, pending_quantity: 0, average_price: 93.5 }); w.holdings[0].quantity = 0;
+    gw.config.save({ bookGttFills: book });
+    await gw.tickSync(); await new Promise(r => setTimeout(r, 30)); await gw.tickSync(); await gw.tickSync();
+    const n = w.db.alert_log.filter(a => a.rule_id === 'LC-09' && a.alert_type.startsWith('Hard stop hit'));
+    assert.equal(n.length, 1, `one notice (booking ${book})`);
+    assert.equal(n[0].telegram_status, 'pending');
+    assert.match(n[0].message, /INFY/); assert.match(n[0].message, /100 sh @ ₹93\.5/); assert.match(n[0].message, /trigger ₹95/);
+    assert.match(n[0].message, book ? /Booked into the journal/ : /NOT booked/);
+  }
+});

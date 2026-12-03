@@ -584,6 +584,9 @@ const tradesModule = (() => {
             <div class="metric-item"><div class="metric-label">Setup</div><div class="metric-value" style="font-size:12px">${pb?.name||'—'}</div></div>
             <div class="metric-item"><div class="metric-label">Total Charges</div><div class="metric-value">₹${calc.formatNumber(m.totalCharges)}</div></div>
           </div>
+
+          <div class="card tlm-card" style="padding:12px;margin:12px 0">${TLMPanel.html(trade)}</div>
+
           <div class="detail-tab-bar">
             <button class="detail-tab-btn active" data-dtab="overview">Overview</button>
             <button class="detail-tab-btn" data-dtab="lifecycle">Lifecycle</button>
@@ -613,6 +616,7 @@ const tradesModule = (() => {
       });
     });
     _setupOverviewTab(trade, tradeId);
+    TLMPanel.loadSnapshots(trade);
 
     // Re-apply fullscreen state if currently in fullscreen (panel HTML was just rebuilt)
     if (_isFullscreen) {
@@ -792,19 +796,9 @@ const tradesModule = (() => {
     document.querySelector('.detail-tab-btn[data-dtab="notes"]')?.click();
   }
 
+  // Chart tab — same renderer as the Positions page (one source for open and closed trades).
   function _tabChart(trade) {
-    const symbol = trade.symbol;
-    const tvSym  = encodeURIComponent(`NSE:${symbol}`);
-    return `<div class="tv-chart-wrap">
-      <iframe
-        src="https://www.tradingview.com/widgetembed/?frameElementId=tv_trade_${symbol}&symbol=${tvSym}&interval=D&hidesidetoolbar=0&symboledit=1&saveimage=1&theme=light&style=1&timezone=Asia%2FKolkata&studies=%5B%22MASimple%4020%22%2C%22MASimple%4050%22%5D&show_popup_button=1&popup_width=1000&popup_height=650&locale=en"
-        width="100%" height="340" allowtransparency="true" scrolling="no" allowfullscreen>
-      </iframe>
-      <div style="margin-top:6px;display:flex;gap:8px;">
-        <a href="https://www.tradingview.com/chart/?symbol=NSE:${symbol}" target="_blank" class="btn btn-secondary btn-sm">🔗 Open Full Chart in TradingView</a>
-        <a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}" target="_blank" class="btn btn-secondary btn-sm">📊 NSE Quote</a>
-      </div>
-    </div>`;
+    return positionsModule.renderChartTab(trade);
   }
 
   function _toggleFullscreen() {

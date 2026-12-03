@@ -736,7 +736,7 @@ const positionsModule = (() => {
         <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <span style="font-size:11px;color:#22c55e;">━ Entry ₹${calc.formatNumber(m.avgEntryPrice)}</span>
           <span style="font-size:11px;color:#ef4444;">━ Stop ₹${calc.formatNumber(m.currentStop)}</span>
-          <span style="font-size:11px;color:#f59e0b;">━ CMP ₹${calc.formatNumber(cmp)}</span>
+          ${m.openQty > 0 ? `<span style="font-size:11px;color:#f59e0b;">━ CMP ₹${calc.formatNumber(cmp)}</span>` : ''}
           <div style="margin-left:auto;display:flex;gap:6px;">
             <a href="https://www.tradingview.com/chart/?symbol=${tvSymbol}" target="_blank" class="btn btn-secondary btn-sm">🔗 TradingView (${exchange})</a>
             <a href="${nseUrl}" target="_blank" class="btn btn-secondary btn-sm">📊 NSE</a>
@@ -1410,5 +1410,5 @@ const positionsModule = (() => {
   return { init, _onRowClick, _closePanel, _toggleFullscreen, _showExitModal,
     _showPyramidModal, _showStopModal, _showNoteModal, _showCmpModal, _showEditTradeModal, _autoCalcTrade, _autoCalcExitCharges,
     _autoCalcPyramidCharges, _editLifecycleRow, _deleteLifecycleRow, _editStopRow, _deleteStopRow,
-    _deleteTrade, _sortTable, _alertAct, forceRefresh: _syncNow };
+    _deleteTrade, _sortTable, _alertAct, renderChartTab: _renderChartTab, forceRefresh: _syncNow };
 })();

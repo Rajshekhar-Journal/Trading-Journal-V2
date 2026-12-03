@@ -48,4 +48,34 @@ async function recordGttFills({ store, snapshot, now = Date.now(), log = () => {
   return made;
 }
 
-module.exports = { findGttFills, recordGttFills };
+/**
+ * Telegram notice for each stop-GTT sale (hard stop hit), sent ONCE per broker order whether or not the fill is booked.
+ * Written to alert_log as 'pending'; the cloud runner sends it within a minute. The id is fixed per order, so a repeat is a no-op.
+ */
+async function notifyGttFills({ store, snapshot, now = Date.now(), booking = false, log = () => {} }) {
+  const fills = findGttFills(snapshot, now);
+  if (!fills.length) return 0;
+  const uid = await store.userId();
+  const journal = journalPositions(snapshot.trades);
+  const inr = v => '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  let sent = 0;
+  for (const f of fills) {
+    const g = (snapshot.gtts || []).find(x => String(x.id) === f.gttId) || {};
+    const trigger = g.condition && (g.condition.trigger_values || [])[0];
+    const held = journal[f.symbol] ? journal[f.symbol].qty : null;
+    const left = held != null ? Math.max(0, held - f.filled) : null;
+    const pos = left === 0 ? 'position closed' : (left != null ? `${left} shares still held` : '');
+    const book = booking ? 'Booked into the journal automatically.' : 'NOT booked — record the exit in the journal (or switch on "Book stop-GTT fills" on the gateway).';
+    const reason = `The price fell to the hard stop${trigger ? ' ' + inr(trigger) : ''} and Zerodha's stop GTT sold ${f.filled} shares at ${inr(f.averagePrice)} (avg).`;
+    const row = { id: `al_gttfill_${f.orderId}`, user_id: uid, trade_id: f.tradeId || null, watchlist_id: null, mode: 'real', symbol: f.symbol,
+      rule_id: 'LC-09', alert_type: 'Hard stop hit — stop GTT sold', cmp: f.averagePrice,
+      suggestion: { kind: 'EXIT', qty: f.filled, price: f.averagePrice, stop: trigger || null, text: book, reason },
+      message: `🛑 Alert type : Hard stop hit — stop GTT sold · ${f.symbol} · REAL\nSold       : ${f.filled} sh @ ${inr(f.averagePrice)}${trigger ? ` (trigger ${inr(trigger)})` : ''}${pos ? ' · ' + pos : ''}\nJournal    : ${book}\nReason     : ${reason}`,
+      status: booking ? 'Executed' : 'New', telegram_status: 'pending', created_at: new Date(now).toISOString() };
+    try { await store.insert('alert_log', [row]); sent++; log('gtt fill notified', { symbol: f.symbol, filled: f.filled, price: f.averagePrice }); }
+    catch (e) { if (!/409|23505|duplicate/i.test(e.message)) log('gtt fill notice failed', { symbol: f.symbol, error: e.message.slice(0, 160) }); }
+  }
+  return sent;
+}
+
+module.exports = { findGttFills, recordGttFills, notifyGttFills };
