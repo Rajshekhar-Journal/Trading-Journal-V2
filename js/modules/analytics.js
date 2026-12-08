@@ -492,8 +492,17 @@ const analyticsModule = (() => {
   function _simUpdateBucket(type, idx, field, val) {
     if (!window._simBuckets?.[type]) return;
     window._simBuckets[type][idx][field] = parseFloat(val) || 0;
-    _simRenderBuckets();
-    _simRecalc();
+    _simRecalc();   // updates counts and totals in place; the input being typed in is not rebuilt
+  }
+
+  /** Refresh only the "No. of Trades" cells, so inputs keep focus while typing. */
+  function _simUpdateCounts() {
+    const tpy = parseInt(document.getElementById('sim-tpy')?.value) || 192;
+    const map = { breakeven: 'sim-be-body', losing: 'sim-loss-body', winning: 'sim-win-body' };
+    Object.entries(map).forEach(([type, bodyId]) => {
+      const cells = document.querySelectorAll(`#${bodyId} .sim-trades-count`);
+      (window._simBuckets[type] || []).forEach((b, i) => { if (cells[i]) cells[i].textContent = Math.round((b.pct / 100) * tpy); });
+    });
   }
   function _simAddRow(type) {
     if (!window._simBuckets) return;
@@ -551,7 +560,7 @@ const analyticsModule = (() => {
       const el = document.getElementById(id);
       if (el) el.textContent = `TOTAL  ${v.toFixed(1)}%`;
     });
-    _simRenderBuckets();
+    _simUpdateCounts();
     const resultsEl = document.getElementById('sim-results');
     if (!resultsEl) return;
     if (Math.abs(totalPct - 100) > 0.5) {
