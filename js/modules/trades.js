@@ -670,9 +670,9 @@ const tradesModule = (() => {
   function _tabLifecycle(trade, tradeId) {
     const rows = [];
     (trade.entries     || []).forEach(e => rows.push({ type:'Entry',        id:e.id, date:e.date, price:e.price, qty:e.qty, charges:e.charges||0 }));
-    (trade.pyramids    || []).forEach(p => rows.push({ type:'Pyramid',      id:p.id, date:p.date, price:p.price, qty:p.qty, charges:p.charges||0 }));
-    (trade.partialExits|| []).forEach(p => rows.push({ type:'Partial Exit', id:p.id, date:p.date, price:p.price, qty:p.qty, charges:p.charges||0 }));
-    if (trade.finalExit) rows.push({ type:'Final Exit', id:trade.finalExit.id||'fe', date:trade.finalExit.date, price:trade.finalExit.price, qty:trade.finalExit.qty, charges:trade.finalExit.charges||0 });
+    (trade.pyramids    || []).forEach(p => rows.push({ type:'Pyramid',      id:p.id, date:p.date, price:p.price, qty:p.qty, charges:p.charges||0, stage: p.link ? p.actionSource : '' }));
+    (trade.partialExits|| []).forEach(p => rows.push({ type:'Partial Exit', id:p.id, date:p.date, price:p.price, qty:p.qty, charges:p.charges||0, stage: p.link ? p.actionSource : '' }));
+    if (trade.finalExit) rows.push({ type:'Final Exit', id:trade.finalExit.id||'fe', date:trade.finalExit.date, price:trade.finalExit.price, qty:trade.finalExit.qty, charges:trade.finalExit.charges||0, stage: trade.finalExit.link ? trade.finalExit.actionSource : '' });
     rows.sort((a,b) => (a.date||'').localeCompare(b.date||''));
     if (!rows.length) return `<div class="no-data">No transactions.</div>`;
     const m = calc.getTradeMetrics(trade);
@@ -680,7 +680,7 @@ const tradesModule = (() => {
     return `<table class="data-table">
       <thead><tr><th>Type</th><th>Date</th><th>Price</th><th>Qty</th><th>Charges</th><th style="width:70px">Actions</th></tr></thead>
       <tbody>${rows.map(r => `<tr>
-        <td><span class="badge ${r.type.includes('Exit')?'badge-danger':r.type==='Pyramid'?'badge-success':'badge-primary'}">${r.type}</span></td>
+        <td><span class="badge ${r.type.includes('Exit')?'badge-danger':r.type==='Pyramid'?'badge-success':'badge-primary'}">${r.type}</span>${r.stage ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${r.stage}</div>` : ''}</td>
         <td>${calc.formatDate(r.date)}</td>
         <td class="font-mono">₹${calc.formatNumber(r.price)}</td>
         <td>${r.qty}</td>

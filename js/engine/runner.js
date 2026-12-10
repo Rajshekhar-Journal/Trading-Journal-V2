@@ -126,17 +126,42 @@
     let state = trade.tlmState || E.stateFromTrade(trade, m.currentStop, p);
     if (!state) return;
     let dirty = !trade.tlmState;
+    // Real trades: bring the state in line with what the trader recorded (linked exits, adds, stop revisions).
+    if (mode === 'real' && S()?.reconcileManual) {
+      const before = JSON.stringify(state);
+      state = S().reconcileManual(state, trade);
+      if (JSON.stringify(state) !== before) dirty = true;
+    }
+    // A sale recorded without saying tranche or core: hold the tranche and trend alerts until it is linked.
+    const held = mode === 'real' && state.needsLink ? (state.tranches || []).filter(t => t.status === 'active') : [];
+    held.forEach(t => { t.status = 'paused'; });
     const position = { openQty: m.openQty, avgEntry: m.avgEntryPrice };
     const actions = [];
 
-    if (mk?.daily?.length && (ctx.force || minute >= p.briefMinute)) {
+    // Stored candles (Phase B): yesterday's candle failed the gate → keep yesterday's levels, no daily-close decisions.
+    const ds = mk?.dataStatus || null, staleData = !!ds?.stale;
+    if (mk?.daily?.length && !staleData && (ctx.force || minute >= p.briefMinute)) {
       const r = (S() || E).dayStart({ state, position, market: mk, now, params: p });
       state = r.state; actions.push(...r.actions);
+      if (ds && root.TLMCandles) for (const a of r.actions) if (a.kind === 'BRIEF') a.why = `${a.why || A.reason(a, p)} ${root.TLMCandles.dataLine(ds)}`.trim();
     }
     if (mk?.ltp && (ctx.force || minute >= p.marketOpenMinute)) {
       const r = (S() || E).evaluate({ state, position, market: mk, now, params: p });
       state = r.state; actions.push(...r.actions);
       dirty = true;   // lastEvalAt moved
+    }
+    if (staleData) {
+      const DAILY = [RULES.TREND_EXIT, RULES.TIME_EXIT];
+      for (let i = actions.length - 1; i >= 0; i--) if (DAILY.includes(actions[i].rule) || actions[i].kind === 'BUY') actions.splice(i, 1);
+      if (mode === 'real') actions.push({ rule: RULES.PRICE_DATA, kind: 'DATA', qty: m.openQty, stop: state.hardStop,
+        why: `${ds.prevDate} daily candle not usable (${ds.reason}). Stops and trails stay at the last good levels; daily-close exits and adds are held until the candle arrives.` });
+    }
+    if (held.length) {
+      for (const t of held) { const x = (state.tranches || []).find(y => y.id === t.id && y.status === 'paused'); if (x) x.status = 'active'; }
+      const HOLD = [RULES.TRANCHE_EXIT, RULES.TRAIL_EXIT, RULES.TREND_EXIT];
+      for (let i = actions.length - 1; i >= 0; i--) if (HOLD.includes(actions[i].rule)) actions.splice(i, 1);
+      actions.push({ rule: RULES.LINK_NEEDED, kind: 'CHECK', qty: state.needsLink.qty,
+        why: `${state.needsLink.qty} shares sold on ${state.needsLink.date} without saying whether they were the profit-booking tranche or the core. Tranche and trend alerts are held until you link the sale on the Positions page.` });
     }
     if (mode === 'real') delete state.closed;   // a real trade closes only when the trader records the exit
 
@@ -254,6 +279,7 @@
 
       const today = I.istDate(now);
       const minute = I.istMinutes(now);
+      root.TLMMarketData.configure?.({ settings });
       const market = await root.TLMMarketData.load([...real, ...paper, ...watch].map(x => ({ symbol: x.symbol, exchange: x.exchange })));
       // Open real positions whose newest 1-minute candle is older than 5 minutes (market hours only): exec-watch alerts on these.
       _stale = minute >= p.marketOpenMinute + 5 && minute <= p.marketCloseMinute
@@ -292,16 +318,35 @@
     try { await fn(); } catch (e) { console.error('TLM cycle error for', label, e); _errors.push({ symbol: label, error: String(e?.message || e) }); }
   }
 
+  /**
+   * Stored daily candles, end of day (Phase B): from 15:35 IST a provisional candle per symbol from its 1-minute
+   * candles, from 16:10 IST the final one. The server runs it every minute; the browser only while the server is down.
+   */
+  async function eodCandles({ now = Date.now() } = {}) {
+    if (!root.TLMCandles) return { ran: false };
+    if (!isServer() && await serverActive()) return { ran: false };
+    const settings = await db.getSettings();
+    if (!settings?.candleStore?.on) return { ran: false };
+    root.TLMMarketData.configure?.({ settings });
+    const [real, paper, wl] = await Promise.all([db.getOpenTrades(), db.getOpenPaperTrades(), db.getWatchlist()]);
+    const seen = new Set(), symbols = [];
+    for (const x of [...real, ...paper, ...(wl || []).filter(w => w.status === 'monitoring')]) if (!seen.has(x.symbol)) { seen.add(x.symbol); symbols.push({ symbol: x.symbol, exchange: x.exchange }); }
+    return root.TLMCandles.eod({ symbols, settings, now });
+  }
+
   function start() {
     if (_timer) return;
     db.getSettings().then(paramsFrom).catch(() => {});   // warm the params cache for UI previews
     runCycle().catch(e => console.error('TLM cycle', e));
-    _timer = setInterval(() => runCycle().catch(e => console.error('TLM cycle', e)), 60 * 1000);
+    _timer = setInterval(() => {
+      runCycle().catch(e => console.error('TLM cycle', e));
+      eodCandles().catch(e => console.error('EOD candles', e));
+    }, 60 * 1000);
   }
 
   function stop() { clearInterval(_timer); _timer = null; }
 
-  const api = { lastStale: () => _stale.slice(), start, stop, runCycle, captureCharts, paramsFrom, cachedParams: () => _cachedParams, defaultRpt: _defaultRpt,
+  const api = { lastStale: () => _stale.slice(), start, stop, runCycle, captureCharts, eodCandles, paramsFrom, cachedParams: () => _cachedParams, defaultRpt: _defaultRpt,
     lastRun: () => _lastRun, isRunning: () => _running, lastErrors: () => _errors, host: () => _host, serverStatus: () => _serverStatus, serverActive };
   root.TLMRunner = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

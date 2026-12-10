@@ -496,3 +496,6 @@ const MobileModule = (() => {
 })();
 
 // Auto-boot removed to allow app.js to initialize it after authentication.
+
+// Expose globally so app.js (window.MobileModule check) can start the phone layout.
+window.MobileModule = MobileModule;

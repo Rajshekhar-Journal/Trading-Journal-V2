@@ -23,6 +23,8 @@
     STOP_TO_COST:   'ST-04',
     TRANCHE_EXIT:   'ST-05',
     PROTECT_EXIT:   'ST-06',
+    LINK_NEEDED:    'ST-07',
+    PRICE_DATA:     'ST-08',   // yesterday's daily candle missing or failed the checks: levels kept   // a recorded sale does not say which part (tranche or core) was sold
   });
 
   /** Stages only move forward. */
@@ -66,6 +68,8 @@
     [RULES.STOP_TO_COST]: 'Raise stop loss to cost',
     [RULES.TRANCHE_EXIT]: 'Partial profit — tranche sold',
     [RULES.PROTECT_EXIT]: 'Protective trail hit — exit all',
+    [RULES.LINK_NEEDED]:  'Sale needs a stage',
+    [RULES.PRICE_DATA]:   'Price data missing — levels kept',
   });
 
   const DEFAULT_PARAMS = Object.freeze({

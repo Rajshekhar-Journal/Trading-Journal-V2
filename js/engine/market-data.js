@@ -34,12 +34,27 @@
       .map(c => ({ time: c.time, open: +c.open.toFixed(2), high: +c.high.toFixed(2), low: +c.low.toFixed(2), close: +c.close.toFixed(2), volume: Math.round(c.volume) }));
   }
 
+  let _settings = null;   // for the holiday list and the stored-candle switch (set by the runner hosts)
+  const configure = ({ settings } = {}) => { _settings = settings || null; };
+
   /**
    * Yahoo adds a zero-volume placeholder candle on exchange holidays (e.g. 02-10). Drop it from daily
    * series so it never counts as the "previous day" for trails, EMA or ATR, and never shows on charts.
+   * Only a real placeholder is dropped — a flat zero-volume candle, a weekend, or a holiday in Settings.
+   * A trading day that Yahoo reports with zero volume (common for the latest day of thin stocks) is KEPT:
+   * dropping it made the engine use the day before as "yesterday".
    */
   function dropHolidays(candles) {
-    return candles.some(c => c.volume > 0) ? candles.filter(c => c.volume > 0) : candles;
+    if (!candles.some(c => c.volume > 0)) return candles;
+    const hol = String(_settings?.marketHolidays || '');
+    const placeholder = c => {
+      if (c.volume > 0) return false;
+      if (c.open === c.high && c.high === c.low && c.low === c.close) return true;
+      const d = I.istDate(c.time * 1000), wd = new Date(d + 'T00:00:00Z').getUTCDay();
+      const [y, m, dd] = d.split('-');
+      return wd === 0 || wd === 6 || hol.includes(`${dd}-${m}-${y}`);
+    };
+    return candles.filter(c => !placeholder(c));
   }
 
   /** Intraday 1-min candles and last traded price. */
@@ -54,7 +69,12 @@
   async function daily(symbol, exchange) {
     const tk = ticker(symbol, exchange);
     const today = I.istDate(Date.now());
-    if (_dailyCache[tk]?.day === today) return _dailyCache[tk].candles;
+    if (_dailyCache[tk]?.day === today && !(_dailyCache[tk].stale && Date.now() - _dailyCache[tk].at > 5 * 60000)) return _dailyCache[tk].candles;
+    // Stored, date-checked candles (Settings → Price Data). A stale result is re-checked every 5 minutes.
+    if (_settings?.candleStore?.on && root.TLMCandles) {
+      const r = await root.TLMCandles.daily(symbol, exchange, _settings).catch(e => { console.warn('candle store:', symbol, e.message); return null; });
+      if (r) { _dailyCache[tk] = { day: today, candles: r.candles, stale: r.status.stale, at: Date.now() }; return r.candles; }
+    }
     const candles = dropHolidays(_candles(await _chart(tk, '1d', '6mo'))).map(c => ({ ...c, date: I.istDate(c.time * 1000) }));
     _dailyCache[tk] = { day: today, candles };
     return candles;
@@ -71,7 +91,7 @@
     await Promise.all(list.filter(x => !seen.has(x.symbol) && seen.add(x.symbol)).map(async ({ symbol, exchange }) => {
       try {
         const [i, d] = await Promise.all([intraday(symbol, exchange), daily(symbol, exchange)]);
-        out[symbol] = { ...i, daily: d };
+        out[symbol] = { ...i, daily: d, dataStatus: _settings?.candleStore?.on && root.TLMCandles ? root.TLMCandles.status(symbol) : null };
       } catch (e) {
         console.warn('market data unavailable:', symbol, e.message);
       }
@@ -100,6 +120,6 @@
     return _candles(r).filter(c => I.istDate(c.time * 1000) === dateIso);
   }
 
-  const api = { load, intraday, daily, ticker, setSource, history, intradayOn, dropHolidays };
+  const api = { load, intraday, daily, ticker, setSource, history, intradayOn, dropHolidays, configure };
   root.TLMMarketData = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -64,6 +64,9 @@ const db = (() => {
   }
 
   async function saveTrade(trade) {
+    // Keep the lifecycle state in line with the recorded rows (linked exits, adds, stop revisions) on every save.
+    const S = (typeof globalThis !== 'undefined' ? globalThis : window).TLMStrategies;
+    if (trade && trade.tlmState && S && S.reconcileManual) trade = { ...trade, tlmState: S.reconcileManual(trade.tlmState, trade) };
     const row = _tradeToRow(trade, _uid());
     const { error } = await _sb().from('trades').upsert(row, { onConflict: 'id' });
     if (error) _fail('Trade save failed', error);
@@ -586,6 +589,27 @@ const db = (() => {
     return data || [];
   }
 
+  // ════════════════════════════════════════════════════════════════════════
+  // DAILY CANDLES  (stored, date-checked daily candles for the rule engine — migration 017)
+  // ════════════════════════════════════════════════════════════════════════
+
+  /** Daily candles for one symbol, oldest first. null when migration 017 is not applied. */
+  async function getDailyCandles(symbol, exchange, fromIso, toIso) {
+    let q = _sb().from('daily_candles').select('*').eq('symbol', symbol).eq('exchange', exchange || 'NSE').gte('date', fromIso);
+    if (toIso) q = q.lte('date', toIso);
+    const { data, error } = await q.order('date', { ascending: true }).limit(1000);
+    if (error) { console.warn('getDailyCandles:', error.message); return null; }
+    return (data || []).map(r => ({ ...r, date: String(r.date).slice(0, 10), open: +r.open, high: +r.high, low: +r.low, close: +r.close, volume: +r.volume,
+      xcheck_diff_pct: r.xcheck_diff_pct == null ? null : +r.xcheck_diff_pct }));
+  }
+
+  /** Insert or replace daily candles (key: symbol + exchange + date). */
+  async function upsertDailyCandles(rows) {
+    if (!rows || !rows.length) return;
+    const { error } = await _sb().from('daily_candles').upsert(rows.map(r => ({ ...r, exchange: r.exchange || 'NSE', fetched_at: new Date().toISOString() })), { onConflict: 'symbol,exchange,date' });
+    if (error) throw new Error('Daily candle save failed: ' + error.message);
+  }
+
   /** Light list of saved charts (no candle data) — null when migration 007 is not applied. */
   async function getSnapshotIndex() {
     const { data, error } = await _sb().from('trade_snapshots').select('id,trade_id,kind,rule_id,entry_ref,final,taken_at').eq('user_id', _uid()).limit(20000);
@@ -780,7 +804,7 @@ const db = (() => {
     // Watchlist
     getWatchlist, saveWatchlistItem, deleteWatchlistItem,
     // Alert log + snapshots
-    getAlerts, insertAlert, updateAlert, saveSnapshot, getSnapshots,
+    getAlerts, insertAlert, updateAlert, saveSnapshot, getSnapshots, getDailyCandles, upsertDailyCandles,
     // Chartbook
     getSnapshotIndex, saveChartSnapshot, getChartbookNotes, saveChartbookNote,
     // Rule runner

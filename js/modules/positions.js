@@ -222,7 +222,7 @@ const positionsModule = (() => {
         <td class="font-mono"><span class="prv-blur">${m.openQty}</span></td>
         <td class="font-mono">₹${calc.formatNumber(m.avgEntryPrice)}</td>
         <td class="font-mono">₹${calc.formatNumber(trade.initialStop)}<div class="entry-pct ${pIS.cls}">${pIS.str}</div></td>
-        <td class="font-mono">₹${calc.formatNumber(m.currentStop)}<div class="entry-pct ${pCS.cls}">${pCS.str}</div></td>
+        <td class="font-mono" data-stop="${m.currentStop}" style="cursor:pointer" onclick="positionsModule._editStopCell(event,'${trade.id}')" title="Click to edit the stop (journal and engine hard stop)${trade.tlmState && Number(trade.tlmState.hardStop) !== Number(m.currentStop) ? ` · engine hard stop ₹${calc.formatNumber(trade.tlmState.hardStop)}` : ''}">₹${calc.formatNumber(m.currentStop)} <span style="color:#0a0a0a;font-size:10px">✎</span>${trade.tlmState && Number(trade.tlmState.hardStop) > 0 && Number(trade.tlmState.hardStop) !== Number(m.currentStop) ? `<div style="font-size:10px;color:#f97316">engine ₹${calc.formatNumber(trade.tlmState.hardStop)}</div>` : ''}<div class="entry-pct ${pCS.cls}">${pCS.str}</div></td>
         <td class="font-mono" data-cmp-cell="${trade.id}" style="cursor:pointer" onclick="event.stopPropagation();positionsModule._showCmpModal('${trade.id}')" title="Click to update CMP">
           ₹${calc.formatNumber(cmp)} <span style="color:#0a0a0a;font-size:10px">✎</span>
           <div class="entry-pct ${pCMP.cls}">${pCMP.str}</div></td>
@@ -357,6 +357,7 @@ const positionsModule = (() => {
           </div>
 
 
+          ${_needsLinkHtml(trade)}
           <div class="card tlm-card" style="padding:12px;margin:12px 0">${TLMPanel.html(trade)}</div>
 
           <div class="quick-actions">
@@ -451,7 +452,7 @@ const positionsModule = (() => {
       const rMultCls  = rMult  > 0 ? 'text-success' : rMult  < 0 ? 'text-danger' : '';
 
       rows.push(`<tr>
-        <td><span class="badge ${typeBadge}">${r.rowType}</span></td>
+        <td><span class="badge ${typeBadge}">${r.rowType}</span>${r.link ? `<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">${r.actionSource || r.link.stage}</div>` : ''}</td>
         <td>${calc.formatDate(r.date)}</td>
         <td class="font-mono">₹${calc.formatNumber(r.price)}</td>
         <td>${r.qty}</td>
@@ -509,12 +510,27 @@ const positionsModule = (() => {
     else if (type === 'Partial Exit') record = (trade.partialExits||[]).find(p => p.id === recordId);
     else if (type === 'Final Exit')   record = trade.finalExit;
     if (!record) return;
+    // Stage choices as they were before this record, so its own tranche is still offered.
+    const stageKind = type === 'Pyramid' ? 'add' : type.includes('Exit') ? 'exit' : null;
+    let elStageHtml = '';
+    if (stageKind) {
+      const without = { ...trade, partialExits: (trade.partialExits || []).filter(x => x.id !== record.id), finalExit: type === 'Final Exit' ? null : trade.finalExit,
+        pyramids: (trade.pyramids || []).filter(x => x.id !== record.id) };
+      const st = trade.tlmState ? TLMStrategies.reconcileManual(trade.tlmState, without) : TLMPanel.stateOf(trade);
+      const opts = TLMStrategies.stageOptions(st, without, stageKind);
+      const l = record.link;
+      const cur = !l ? '' : l.stage === 'tranche' ? `tranche:${l.trancheId}:${l.how}` : l.stage === 'add' ? (l.how === 'rule' ? 'add' : 'add-disc') : l.stage;
+      if (l && !opts.some(o => o.value === cur)) opts.unshift({ value: cur, label: record.actionSource || l.stage, link: l });
+      _stageOpts[stageKind] = opts; _stageOpts[stageKind + 'Pick'] = null;
+      elStageHtml = `<select class="form-select" id="el-stage">${!l ? '<option value="">— not linked —</option>' : ''}${opts.map(o => `<option value="${o.value}" ${o.value === cur ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`;
+    }
 
     const content = `<div class="form-grid">
       <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="el-date" value="${record.date}"></div>
       <div class="form-group"><label class="form-label">Price (₹)</label><input class="form-input" type="number" id="el-price" step="0.05" value="${record.price}"></div>
       <div class="form-group"><label class="form-label">Qty</label><input class="form-input" type="number" id="el-qty" min="1" value="${record.qty}"></div>
       <div class="form-group"><label class="form-label">Charges (₹)</label><input class="form-input" type="number" id="el-charges" step="0.01" value="${record.charges||0}"></div>
+      ${stageKind ? `<div class="form-group form-full"><label class="form-label">Lifecycle stage</label>${elStageHtml}</div>` : ''}
     </div>`;
     app.openModal(`Edit ${type} — ${trade.symbol}`, content, [
       { id:'cancel', label:'Cancel', class:'btn-secondary', onClick: app.closeModal },
@@ -526,6 +542,10 @@ const positionsModule = (() => {
         if (!date || !price || !qty) { app.toast('Please fill all fields', 'error'); return; }
         const updated = { ...trade };
         const updRec  = { ...record, date, price, qty, charges };
+        if (stageKind && document.getElementById('el-stage')?.value) {
+          const c = _stageChoice(stageKind, 'el-stage', null);
+          if (c) { updRec.link = c.link; updRec.actionSource = c.label; }
+        }
         if (type === 'Entry')         updated.entries      = (trade.entries||[]).map(e => e.id===recordId ? updRec : e);
         else if (type === 'Pyramid')  updated.pyramids     = (trade.pyramids||[]).map(p => p.id===recordId ? updRec : p);
         else if (type === 'Partial Exit') updated.partialExits = (trade.partialExits||[]).map(p => p.id===recordId ? updRec : p);
@@ -953,6 +973,58 @@ const positionsModule = (() => {
   }
 
   // ── Quick Action Modals ────────────────────────────────────────────────────
+  // ── Stage links: every manual action says which lifecycle stage it belongs to ─────────────────
+  let _stageOpts = {};   // { exit|add|stop: [{ value, label, link, qty }] } for the open dialog
+  async function _openAlertFor(tradeId, kinds) {
+    const rows = (await db.getAlerts({ limit: 200 })).filter(a => a.trade_id === tradeId && a.status === 'New' && kinds.includes(a.suggestion?.kind));
+    return rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0] || null;
+  }
+  function _stageSelectHtml(id, kind, trade, alert, onchange) {
+    const st = TLMPanel.stateOf(trade);
+    const opts = TLMStrategies.stageOptions(st, trade, kind);
+    _stageOpts[kind] = opts;
+    const pick = TLMStrategies.optionForAlert(alert, st);
+    _stageOpts[kind + 'Pick'] = pick;
+    const sel = opts.some(o => o.value === pick) ? pick : (kind === 'exit' ? '' : opts[0]?.value);
+    return `<select class="form-select" id="${id}" onchange="${onchange || ''}">${sel === '' ? '<option value="" selected disabled>— choose what this sale was —</option>' : ''}${opts.map(o => `<option value="${o.value}" ${o.value === sel ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`
+      + (alert && pick === sel ? `<div style="font-size:11px;color:var(--text-muted);margin-top:4px">Pre-selected from the open alert: ${alert.alert_type}</div>` : '');
+  }
+  function _stageChoice(kind, id, alert) {
+    const v = document.getElementById(id)?.value;
+    const o = (_stageOpts[kind] || []).find(x => x.value === v);
+    if (!o) return kind === 'exit' ? null : { label: 'Manual', link: { stage: kind === 'stop' ? 'stop' : 'add', how: kind === 'stop' ? 'manual' : 'discretionary' } };
+    const link = { ...o.link };
+    if (alert && o.value === _stageOpts[kind + 'Pick']) link.alertId = alert.id;
+    return { label: o.label.replace(/\s*\(\d+ sh\)/, ''), link };
+  }
+  function _exitStageChanged(isPartial) {
+    const o = (_stageOpts.exit || []).find(x => x.value === document.getElementById('exit-stage')?.value);
+    const q = document.getElementById('exit-qty');
+    if (isPartial && o && o.qty && q) { q.value = o.qty; q.dispatchEvent(new Event('input')); }
+  }
+  /** Link an already-recorded sale to the tranche or the core (from the "sale needs a stage" banner). */
+  async function _linkExit(tradeId, exitId, value) {
+    const trade = await db.getTradeById(tradeId);
+    if (!trade) return;
+    const st = TLMPanel.stateOf(trade);
+    const o = TLMStrategies.stageOptions(st, trade, 'exit').find(x => x.value === value) || { label: 'Discretionary — reduce core', link: { stage: 'core', how: 'discretionary' } };
+    const setLink = e => (e && e.id === exitId ? { ...e, link: o.link, actionSource: o.label.replace(/\s*\(\d+ sh\)/, '') } : e);
+    await db.saveTrade({ ...trade, partialExits: (trade.partialExits || []).map(setLink), finalExit: setLink(trade.finalExit) });
+    app.toast('Sale linked — tranche and trend alerts resume', 'success');
+    await init(); await _renderDetailPanel(tradeId);
+  }
+  function _needsLinkHtml(trade) {
+    const st = trade.tlmState && TLMStrategies.reconcileManual(trade.tlmState, trade);   // live: also catches sales saved before stage links existed
+    if (!st || !st.needsLink) return '';
+    const tr = TLMStrategies.activeTranche(st);
+    const ex = (trade.partialExits || []).filter(e => st.needsLink.ids.includes(e.id));
+    return `<div class="tlm-alert critical"><div style="margin-bottom:6px"><strong>Sale needs a stage.</strong> Tranche and trend alerts are held until each sale below is linked.</div>`
+      + ex.map(e => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><span>${calc.formatDate(e.date)} · ${e.qty} sh @ ₹${calc.formatNumber(e.price)}</span>`
+        + (tr ? `<button class="btn btn-sm btn-primary" onclick="positionsModule._linkExit('${trade.id}','${e.id}','tranche:${tr.id}:early')">Profit-booking tranche ${tr.id}</button>` : '')
+        + `<button class="btn btn-sm btn-secondary" onclick="positionsModule._linkExit('${trade.id}','${e.id}','core')">Core (discretionary)</button></div>`).join('')
+      + `</div>`;
+  }
+
   async function _showExitModal(tradeId, type) {
     const trade = await db.getTradeById(tradeId);
     if (!trade) return;
@@ -962,15 +1034,14 @@ const positionsModule = (() => {
     const m       = calc.getTradeMetrics(trade);
     const today   = new Date().toISOString().split('T')[0];
     const isPartial = type === 'partial';
+    const exitAlert = await _openAlertFor(tradeId, ['SELL', 'EXIT_ALL']);
     const content = `<div class="form-grid">
       <div class="form-group"><label class="form-label">Exit Date</label><input class="form-input" type="date" id="exit-date" value="${today}"></div>
       <div class="form-group"><label class="form-label">Exit Price (₹)</label><input class="form-input" type="number" id="exit-price" placeholder="e.g. 1350" step="0.05" oninput="positionsModule._autoCalcExitCharges('${trade.tradeType}')"></div>
       ${isPartial ? `<div class="form-group"><label class="form-label">Qty to Exit (Open: ${m.openQty})</label><input class="form-input" type="number" id="exit-qty" value="${Math.floor(m.openQty/2)}" min="1" max="${m.openQty}" oninput="positionsModule._autoCalcExitCharges('${trade.tradeType}')"></div>` : `<input type="hidden" id="exit-qty" value="${m.openQty}">`}
       <div class="form-group"><label class="form-label">Charges (₹)</label><input class="form-input" type="number" id="exit-charges" value="0" step="0.01"></div>
-      <div class="form-group form-full"><label class="form-label">Action Source</label>
-        <select class="form-select" id="exit-source">
-          <option>LC-07 Trail exit</option><option>LC-09 Hard stop</option><option>Manual Discretionary</option><option>Full Close</option>
-        </select>
+      <div class="form-group form-full"><label class="form-label">Lifecycle stage</label>
+        ${_stageSelectHtml('exit-stage', 'exit', trade, exitAlert, `positionsModule._exitStageChanged(${isPartial})`)}
       </div>
     </div>`;
     app.openModal(`${isPartial ? 'Partial' : 'Final'} Exit — ${trade.symbol}`, content, [
@@ -980,11 +1051,12 @@ const positionsModule = (() => {
         const price   = parseFloat(document.getElementById('exit-price').value);
         const qty     = parseInt(document.getElementById('exit-qty').value);
         const charges = parseFloat(document.getElementById('exit-charges').value) || 0;
-        const source  = document.getElementById('exit-source').value;
+        const stage   = _stageChoice('exit', 'exit-stage', exitAlert);
+        if (!stage) { app.toast('Choose the lifecycle stage of this sale (tranche, trend exit, core…)', 'error'); return; }
         if (!date || !price || !qty) { app.toast('Please fill all required fields', 'error'); return; }
         if (qty > m.openQty) { app.toast(`Cannot exit more than ${m.openQty} shares`, 'error'); return; }
         const updated    = { ...trade };
-        const exitRecord = { id: db.generateId('ex'), date, price, qty, charges, actionSource: source };
+        const exitRecord = { id: db.generateId('ex'), date, price, qty, charges, actionSource: stage.label, link: stage.link };
         if (isPartial && qty < m.openQty) {
           updated.partialExits = [...(trade.partialExits || []), exitRecord];
         } else {
@@ -1022,6 +1094,7 @@ const positionsModule = (() => {
     const tlmAdd     = tlm && tlmPlan.T1.on
       ? { qty: tlm.firstQty, r: tlmPlan.T1.r, stop: TLMIndicators.roundTick(tlm.initialStop + TLMRunner.paramsFrom(settings).stopRaiseAt1R * tlm.r) }
       : { qty: 0 };
+    const addAlert   = await _openAlertFor(tradeId, ['BUY']);
 
     const content = `<div class="form-grid">
       <div class="form-group"><label class="form-label">Date</label>
@@ -1054,6 +1127,8 @@ const positionsModule = (() => {
         </label>
         <input class="form-input" type="number" id="pyr-stop" step="0.05" value="${curStop}">
       </div>
+      <div class="form-group"><label class="form-label">Lifecycle stage</label>
+        ${_stageSelectHtml('pyr-stage', 'add', trade, addAlert)}</div>
       <div class="form-group"><label class="form-label">Notes</label>
         <input class="form-input" id="pyr-notes" placeholder="Reason for pyramid..."></div>
       <div class="form-full" id="pyr-heat-warn"></div>
@@ -1068,6 +1143,7 @@ const positionsModule = (() => {
         const charges = parseFloat(document.getElementById('pyr-charges').value) || 0;
         const newStop = parseFloat(document.getElementById('pyr-stop').value) || curStop;
         const notes   = document.getElementById('pyr-notes').value;
+        const stage   = _stageChoice('add', 'pyr-stage', addAlert);
         if (!date || !price || !qty) { app.toast('Please fill all fields', 'error'); return; }
 
         // Portfolio heat check — use entered stop for accurate risk
@@ -1091,14 +1167,14 @@ const positionsModule = (() => {
           updated.currentStop   = newStop;
           updated.stopRevisions = [
             ...(trade.stopRevisions || []),
-            { id: db.generateId('sr'), date, oldStop: curStop, newStop, actionSource: 'Manual', notes: 'Stop updated at pyramid entry' }
+            { id: db.generateId('sr'), date, oldStop: curStop, newStop, actionSource: 'Manual', notes: 'Stop updated at pyramid entry', link: { stage: 'stop', how: 'manual' } }
           ];
         }
 
         // Add the pyramid
         updated.pyramids = [
           ...(trade.pyramids || []),
-          { id: db.generateId('py'), date, price, qty, charges, actionSource: 'Pyramid', notes }
+          { id: db.generateId('py'), date, price, qty, charges, actionSource: stage.label, notes, link: stage.link }
         ];
 
         await db.saveTrade(updated);
@@ -1112,15 +1188,55 @@ const positionsModule = (() => {
     ]);
   }
 
+  /** A stop below the engine's hard stop lowers protection: ask first. */
+  function _confirmLowerStop(trade, newStop) {
+    const hard = Number(trade.tlmState?.hardStop) || 0;
+    if (hard > 0 && newStop < hard)
+      return confirm(`₹${calc.formatNumber(newStop)} is below the engine's hard stop ₹${calc.formatNumber(hard)} for ${trade.symbol}. The engine will use your lower stop. Continue?`);
+    return true;
+  }
+  /** One stop revision for this trade only: journal current stop and engine hard stop move together (db.saveTrade reconciles). */
+  async function _saveStop(trade, rev) {
+    const updated = { ...trade, currentStop: rev.newStop, stopRevisions: [...(trade.stopRevisions || []), { id: db.generateId('sr'), ...rev }] };
+    await db.saveTrade(updated);
+  }
+  /** Current Stop cell in the positions table: click, type, Enter (Esc cancels). */
+  function _editStopCell(ev, tradeId) {
+    ev.stopPropagation();
+    const td = ev.currentTarget;
+    if (td.querySelector('input')) return;
+    const old = Number(td.dataset.stop) || 0;
+    td.innerHTML = `<input class="form-input font-mono" type="number" step="0.05" value="${old}" style="width:110px;padding:4px 6px" title="Enter to save · Esc to cancel">`;
+    const inp = td.querySelector('input');
+    inp.addEventListener('click', e => e.stopPropagation());
+    inp.focus(); inp.select();
+    let done = false;
+    const finish = async save => {
+      if (done) return; done = true;
+      const v = parseFloat(inp.value);
+      if (!save || !(v > 0) || v === old) { await _renderTable(); return; }
+      const trade = await db.getTradeById(tradeId);
+      if (!trade || !_confirmLowerStop(trade, v)) { await _renderTable(); return; }
+      await _saveStop(trade, { date: new Date().toISOString().split('T')[0], oldStop: old, newStop: v, actionSource: 'Hard stop — manual', notes: 'Edited in the positions table', link: { stage: 'stop', how: 'manual' } });
+      await TLMAlerts.markExecuted(tradeId, ['STOP', 'BRIEF']);
+      app.toast(`${trade.symbol}: stop ₹${calc.formatNumber(old)} → ₹${calc.formatNumber(v)} (journal and engine hard stop)`, 'success');
+      await init();
+      if (_selectedTradeId === tradeId) await _renderDetailPanel(tradeId);
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('blur', () => finish(true));
+  }
+
   async function _showStopModal(tradeId) {
     const trade = await db.getTradeById(tradeId);
     if (!trade) return;
     const today = new Date().toISOString().split('T')[0];
+    const stopAlert = await _openAlertFor(tradeId, ['STOP', 'BRIEF']);
     const content = `<div class="form-grid">
       <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="stop-date" value="${today}"></div>
       <div class="form-group"><label class="form-label">Old Stop (₹) <span style="font-size:10px;color:var(--text-muted)">(auto-filled)</span></label><input class="form-input" type="number" id="stop-old" value="${calc.getTradeMetrics(trade).currentStop}" readonly style="background:var(--surface-2);color:var(--text-muted)"></div>
       <div class="form-group"><label class="form-label">New Stop (₹)</label><input class="form-input" type="number" id="stop-new" step="0.05"></div>
-      <div class="form-group"><label class="form-label">Source</label><select class="form-select" id="stop-source"><option>Manual</option><option>Trail</option><option>System</option></select></div>
+      <div class="form-group"><label class="form-label">Lifecycle stage</label>${_stageSelectHtml('stop-stage', 'stop', trade, stopAlert)}</div>
       <div class="form-group form-full"><label class="form-label">Notes</label><input class="form-input" id="stop-notes" placeholder="Reason for revision..."></div>
     </div>`;
     app.openModal(`Revise Stop — ${trade.symbol}`, content, [
@@ -1129,11 +1245,11 @@ const positionsModule = (() => {
         const date    = document.getElementById('stop-date').value;
         const oldStop = parseFloat(document.getElementById('stop-old').value);
         const newStop = parseFloat(document.getElementById('stop-new').value);
-        const source  = document.getElementById('stop-source').value;
+        const stage   = _stageChoice('stop', 'stop-stage', stopAlert);
         const notes   = document.getElementById('stop-notes').value;
         if (!date || !newStop) { app.toast('Please fill all fields', 'error'); return; }
-        const updated = { ...trade, currentStop: newStop, stopRevisions: [...(trade.stopRevisions||[]), { id: db.generateId('sr'), date, oldStop, newStop, actionSource: source, notes }] };
-        await db.saveTrade(updated);
+        if (!_confirmLowerStop(trade, newStop)) return;
+        await _saveStop(trade, { date, oldStop, newStop, actionSource: stage.label, notes, link: stage.link });
         app.closeModal();
         await TLMAlerts.markExecuted(tradeId, ['STOP', 'BRIEF', 'TRAIL']);
         app.toast(`Stop revised for ${trade.symbol}`, 'success');
@@ -1410,5 +1526,6 @@ const positionsModule = (() => {
   return { init, _onRowClick, _closePanel, _toggleFullscreen, _showExitModal,
     _showPyramidModal, _showStopModal, _showNoteModal, _showCmpModal, _showEditTradeModal, _autoCalcTrade, _autoCalcExitCharges,
     _autoCalcPyramidCharges, _editLifecycleRow, _deleteLifecycleRow, _editStopRow, _deleteStopRow,
-    _deleteTrade, _sortTable, _alertAct, renderChartTab: _renderChartTab, forceRefresh: _syncNow };
+    _deleteTrade, _sortTable, _alertAct, renderChartTab: _renderChartTab, forceRefresh: _syncNow,
+    _exitStageChanged, _linkExit, _editStopCell };
 })();

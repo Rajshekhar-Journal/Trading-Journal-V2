@@ -26,7 +26,7 @@ const TLMPanel = (() => {
         ${closed ? '' : `<button class="btn btn-secondary btn-sm" onclick="TLMPanel.changeStrategy('${trade.id}')">Change strategy</button>`}</div>`
       + (rules ? `<ul style="margin:4px 0 8px 18px;padding:0;font-size:12px;color:var(--text-muted)">${TLMStrategies.describe(s.spec).map(t => `<li>${t}</li>`).join('')}</ul>` : '');
     const tr = (s.tranches || []).map(t =>
-      `<tr><td>${pl[t.id] ? pl[t.id].r + 'R' : t.id} tranche</td><td class="font-mono">${t.qty}</td><td class="font-mono">${inr(t.trail)}</td><td>${t.status}</td></tr>`).join('');
+      `<tr><td>${pl[t.id] ? pl[t.id].r + 'R' : t.id} tranche</td><td class="font-mono">${t.qty}</td><td class="font-mono">${inr(t.trail)}</td><td>${t.status === 'sold-manual' ? 'sold by you' : t.status}</td></tr>`).join('');
     return `
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div style="font-size:13px;font-weight:600">Trade lifecycle <span class="tlm-stage">${TLMRules.stageLabel(s)}</span></div>

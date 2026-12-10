@@ -414,7 +414,126 @@
   const dayStart = args => (isRules(args.state) ? rulesDayStart(args) : E.dayStart(args));
   const evaluate = args => (isRules(args.state) ? rulesEvaluate(args) : E.evaluate(args));
 
-  const api = { STRATEGY_A, STRATEGY_B, list, find, defaultId, normalise, validate, describe, paramsFor, createState, detectDone, switchState, dayStart, evaluate, isRules, strategyOf, activeTranche };
+
+  // ── Manual journal actions linked to lifecycle stages ────────────────────
+  // Every exit / add / stop the trader records can carry `link` = { stage, trancheId?, how?, alertId? }.
+  // reconcileManual() derives the lifecycle state from those records, so it is idempotent: run after every save
+  // (and by the runner each cycle), it gives the same state whether a row was added, edited or deleted.
+
+  const exitsOf = trade => [...(trade.partialExits || []), ...(trade.finalExit ? [trade.finalExit] : [])].filter(Boolean);
+  const qtyOf = rows => rows.reduce((a, r) => a + (Number(r.qty) || 0), 0);
+  const openQtyOf = trade => qtyOf(trade.entries || []) + qtyOf(trade.pyramids || []) - qtyOf(exitsOf(trade));
+  const avgCostOf = trade => {
+    const lots = (trade.entries || []).concat(trade.pyramids || []), q = qtyOf(lots);
+    return q ? lots.reduce((a, e) => a + Number(e.qty) * Number(e.price), 0) / q : 0;
+  };
+  const trancheLabel = (s, t) => {
+    const pl = s.spec ? null : R.planOf(s);
+    return s.spec ? `Profit-booking tranche ${t.id}` : `${pl && pl[t.id] ? pl[t.id].r + 'R' : t.id} trailed tranche`;
+  };
+
+  /**
+   * Choices for a manual action, from the trade's live lifecycle state.
+   * kind: 'exit' | 'add' | 'stop'. Each choice: { value, label, link, qty? } (qty = suggested quantity).
+   */
+  function stageOptions(state, trade, kind) {
+    const s = state || {}, sp = s.spec ? normalise(s.spec) : null, open = Math.max(0, openQtyOf(trade));
+    const out = [];
+    if (kind === 'exit') {
+      for (const t of (s.tranches || []).filter(x => x.status === 'active')) {
+        const q = Math.min(Number(t.qty) || 0, open), name = trancheLabel(s, t);
+        out.push({ value: `tranche:${t.id}:rule`, label: `${name} (${q} sh) — its stop was hit`, link: { stage: 'tranche', trancheId: t.id, how: 'rule' }, qty: q });
+        out.push({ value: `tranche:${t.id}:early`, label: `${name} (${q} sh) — booked early`, link: { stage: 'tranche', trancheId: t.id, how: 'early' }, qty: q });
+      }
+      const trQty = Math.min(Number(activeTranche(s)?.qty) || 0, open);
+      if (sp) {
+        if (sp.trail.type !== 'none') out.push({ value: 'trend', label: `Trend exit — ${sp.trail.type === 'ema' ? sp.trail.period + ' EMA' : sp.trail.pct + '% trail'} rule`, link: { stage: 'trend', how: 'rule' }, qty: Math.max(0, open - trQty) || open });
+        if (s.protStop) out.push({ value: 'protect', label: 'Protective trail hit — exit all', link: { stage: 'protect', how: 'rule' }, qty: open });
+        if (sp.timeExit.on) out.push({ value: 'time', label: `Time exit — +${sp.timeExit.minR}R not reached in ${sp.timeExit.days} days`, link: { stage: 'time', how: 'rule' }, qty: open });
+      }
+      out.push({ value: 'hard', label: 'Hard stop hit — exit all', link: { stage: 'hard', how: 'rule' }, qty: open });
+      out.push({ value: 'core', label: 'Discretionary — reduce core (tranche untouched)', link: { stage: 'core', how: 'discretionary' }, qty: null });
+      out.push({ value: 'close', label: 'Discretionary — close all', link: { stage: 'close', how: 'discretionary' }, qty: open });
+    } else if (kind === 'add') {
+      const addOn = sp ? sp.add.on : true;
+      if (addOn) out.push({ value: 'add', label: `${sp ? sp.add.atR : 1}R add (rule)`, link: { stage: 'add', how: 'rule' } });
+      out.push({ value: 'add-disc', label: 'Discretionary add', link: { stage: 'add', how: 'discretionary' } });
+    } else if (kind === 'stop') {
+      out.push({ value: 'manual', label: 'Hard stop — manual', link: { stage: 'stop', how: 'manual' } });
+      if (sp && sp.stopToCost.on && !s.costDone) out.push({ value: 'cost', label: `Stop to cost (${sp.stopToCost.atR}R rule)`, link: { stage: 'cost', how: 'rule' } });
+      if (!sp) out.push({ value: 'rule', label: 'Lifecycle rule (stage stop)', link: { stage: 'stop', how: 'rule' } });
+    }
+    return out;
+  }
+
+  /** Which choice an open alert points at (rule id → option value). */
+  function optionForAlert(alert, state) {
+    if (!alert) return null;
+    const tr = activeTranche(state || {});
+    switch (alert.rule_id) {
+      case RULES.TRANCHE_EXIT: case RULES.TRAIL_EXIT: return tr ? `tranche:${tr.id}:rule` : null;
+      case RULES.TREND_EXIT:   return 'trend';
+      case RULES.PROTECT_EXIT: return 'protect';
+      case RULES.TIME_EXIT:    return 'time';
+      case RULES.HARD_EXIT:    return 'hard';
+      case RULES.STOP_TO_COST: return 'cost';
+      case RULES.ADD_1R:       return 'add';
+      default:                 return null;
+    }
+  }
+
+  /** Exits recorded after the active tranche opened that say neither which part was sold nor came from the broker. */
+  function unlinkedExits(state, trade) {
+    const tr = activeTranche(state || {});
+    if (!tr) return [];
+    const from = String(tr.openedAt || '').slice(0, 10);
+    return (trade.partialExits || []).filter(e => e && !e.link && !e.auto && String(e.date || '').slice(0, 10) >= from);
+  }
+
+  /**
+   * Lifecycle state that agrees with the journal records. Pure and idempotent.
+   *  · tranche qty = qty when it opened − exits linked to it; fully sold by the trader → status 'sold-manual'
+   *  · an active tranche never holds more shares than are open
+   *  · a 1R add recorded as the rule moves the stage on
+   *  · the newest stop revision (once) becomes the hard stop; 'cost' also marks stop-to-cost done
+   *  · `needsLink` lists exits that must be linked before tranche / trend alerts resume
+   */
+  function reconcileManual(state, trade) {
+    if (!state || !trade) return state;
+    const s = clone(state), exits = exitsOf(trade), open = Math.max(0, openQtyOf(trade));
+    for (const t of s.tranches || []) {
+      if (t.qty0 == null) t.qty0 = Number(t.qty) || 0;
+      if (t.status !== 'active' && t.status !== 'sold-manual') continue;
+      const sold = qtyOf(exits.filter(e => e.link && e.link.trancheId === t.id));
+      const left = Math.max(0, t.qty0 - sold);
+      t.qty = left;
+      t.status = left > 0 ? 'active' : 'sold-manual';
+    }
+    const tr = activeTranche(s);
+    if (tr && tr.qty > open) tr.qty = open;
+    if ((trade.pyramids || []).some(p => p.link && p.link.stage === 'add' && p.link.how === 'rule')) s.stage = Math.max(s.stage || 0, STAGES.R1);
+    const revs = trade.stopRevisions || [], last = revs[revs.length - 1];
+    const key = last ? `${last.id}|${Number(last.newStop)}` : null;   // an edited value counts as a new revision
+    if (last && key !== s.lastStopRevId) {
+      if (s.lastStopRevId !== undefined || last.link) {          // first sight of an old trade: remember, do not apply
+        const v = Number(last.newStop);
+        if (v > 0) s.hardStop = v;
+        if (last.link && last.link.stage === 'cost' && s.spec) {
+          const cost = I.roundTick(avgCostOf(trade));
+          s.costDone = true; s.costPrice = cost; s.stage = Math.max(s.stage || 0, STAGES.R1);
+          if (normalise(s.spec).stopToCost.trail) s.protStop = Math.max(s.protStop || 0, cost);
+        }
+      }
+      s.lastStopRevId = key;
+    } else if (!last && s.lastStopRevId === undefined) s.lastStopRevId = null;
+    const un = unlinkedExits(s, trade);
+    if (un.length) s.needsLink = { ids: un.map(e => e.id), qty: qtyOf(un), date: un[un.length - 1].date };
+    else delete s.needsLink;
+    return s;
+  }
+
+  const api = { STRATEGY_A, STRATEGY_B, list, find, defaultId, normalise, validate, describe, paramsFor, createState, detectDone, switchState, dayStart, evaluate, isRules, strategyOf, activeTranche,
+    stageOptions, optionForAlert, reconcileManual, unlinkedExits };
   root.TLMStrategies = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

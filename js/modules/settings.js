@@ -14,6 +14,7 @@ const settingsModule = (() => {
     { id: 'charges', label: '💳 Charges & Brokerage', icon: '💳' },
     { id: 'alerts', label: '🔁 Trade Management & Alerts', icon: '🔁' },
     { id: 'execution', label: '🔌 Auto Trade – Broker Link', icon: '🔌' },
+    { id: 'feed', label: '📈 Price Data', icon: '📈' },
     { id: 'data', label: '🗄 Data Management', icon: '🗄️' },
     { id: 'app', label: '📱 Application', icon: '📱' },
     { id: 'formulas', label: '𝑓 Formula Manager', icon: '🔢' },
@@ -55,7 +56,7 @@ const settingsModule = (() => {
     if (id === 'strategies') { id = 'alerts'; _activePage = 'alerts'; }
     const el = document.getElementById('settings-content');
     if (!el) return;
-    const asyncPages = { start: _pageStart, general: _pageGeneral, trading: _pageTrading, risk: _pageRisk, charges: _pageCharges, alerts: _pageAlerts, strategies: _pageAlerts, execution: _pageExecution, data: _pageData, app: _pageApp, formulas: _pageFormulas };
+    const asyncPages = { start: _pageStart, general: _pageGeneral, trading: _pageTrading, risk: _pageRisk, charges: _pageCharges, alerts: _pageAlerts, strategies: _pageAlerts, execution: _pageExecution, feed: _pageFeed, data: _pageData, app: _pageApp, formulas: _pageFormulas };
     if (asyncPages[id]) {
       el.innerHTML = await asyncPages[id]();
       if (id === 'alerts') _showTelegramStatus();
@@ -1402,6 +1403,83 @@ const settingsModule = (() => {
   }
 
   // ── PAGE: Data Management ──────────────────────────────────────────────────
+  // ── Price Data: stored, date-checked daily candles (Phase B) ──────────────────────────────────
+  async function _feedSymbols() {
+    const [real, paper, wl] = await Promise.all([db.getOpenTrades(), db.getOpenPaperTrades ? db.getOpenPaperTrades() : [], db.getWatchlist ? db.getWatchlist() : []]);
+    const seen = new Set(), out = [];
+    for (const x of [...real, ...paper, ...(wl || []).filter(w => w.status === 'monitoring')]) if (!seen.has(x.symbol)) { seen.add(x.symbol); out.push({ symbol: x.symbol, exchange: x.exchange || 'NSE' }); }
+    return out;
+  }
+  async function _pageFeed() {
+    const s = await db.getSettings();
+    const on = !!s.candleStore?.on;
+    return `<div class="settings-section">
+      <div class="settings-section-header">Price Data — stored daily candles</div>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px">The 09:00 day start uses the stored candle of the <strong>previous trading day</strong>, checked by date and price.
+        A missing day is rebuilt from its 1-minute candles; if that fails the symbol is marked <strong>STALE</strong>: stops and trails stay at the last good levels,
+        daily-close exits and adds are held, and Telegram says which candle is missing. Candles are saved at 15:35 (from 1-minute data) and made final from 16:10 (Yahoo, cross-checked at ${TLMCandles.XCHECK_PCT}%).</p>
+      <div class="toggle-wrap">
+        <div class="toggle-wrap-label">
+          <span class="toggle-wrap-title">Use stored daily candles</span>
+          <span class="toggle-wrap-hint">Off = the engine reads Yahoo's daily series directly (with the zero-volume fix). Turn on after "Fill history now" and a day of checks.</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="s-candlestore" ${on ? 'checked' : ''} onchange="settingsModule._saveFeed(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin:14px 0">
+        <button class="btn btn-secondary btn-sm" onclick="settingsModule._feedBackfill()">⬇ Fill history now</button>
+        <button class="btn btn-primary btn-sm" onclick="settingsModule._feedCheck()">✓ Check now</button>
+        <span id="feed-msg" style="font-size:12px;color:var(--text-muted);align-self:center"></span>
+      </div>
+      <div id="feed-table"><div class="no-data" style="padding:12px 0">Press <strong>Check now</strong> to see the candle each open symbol will use tomorrow morning.</div></div>
+    </div>`;
+  }
+  async function _saveFeed(on) {
+    const s = await db.getSettings();
+    s.candleStore = { ...(s.candleStore || {}), on: !!on };
+    await db.saveSettings(s);
+    TLMMarketData.configure({ settings: s });
+    app.toast(on ? 'Stored daily candles on — the next day start uses them' : 'Stored daily candles off — the engine reads Yahoo directly', 'success');
+  }
+  async function _feedBackfill() {
+    const msg = document.getElementById('feed-msg');
+    const s = await db.getSettings(); TLMMarketData.configure({ settings: s });
+    const today = TLMIndicators.istDate(Date.now()), syms = await _feedSymbols();
+    let n = 0;
+    for (const x of syms) {
+      if (msg) msg.textContent = `Filling ${x.symbol}…`;
+      const r = await TLMCandles.backfill(x.symbol, x.exchange, s, today).catch(e => ({ failed: e.message }));
+      if (r.skipped) { if (msg) msg.textContent = 'Run migration 017 in Supabase first.'; return; }
+      n += r.saved || 0;
+    }
+    if (msg) msg.textContent = `Saved ${n} candles for ${syms.length} symbols.`;
+    await _feedCheck();
+  }
+  async function _feedCheck() {
+    const box = document.getElementById('feed-table'), msg = document.getElementById('feed-msg');
+    if (!box) return;
+    const s = await db.getSettings(); TLMMarketData.configure({ settings: s });
+    const syms = await _feedSymbols();
+    if (!syms.length) { box.innerHTML = '<div class="no-data">No open positions, paper trades or monitored watchlist items.</div>'; return; }
+    if (msg) msg.textContent = 'Checking…';
+    const rows = [];
+    for (const x of syms) {
+      const r = await TLMCandles.daily(x.symbol, x.exchange, s).catch(e => ({ error: e.message }));
+      rows.push({ ...x, r });
+    }
+    if (rows.some(x => x.r === null)) { box.innerHTML = '<div class="alert-banner danger">The daily_candles table is missing — run migration 017 in Supabase.</div>'; if (msg) msg.textContent = ''; return; }
+    box.innerHTML = `<table class="data-table" style="font-size:12.5px"><thead><tr><th>Symbol</th><th>Needs</th><th>Stored candle</th><th>Close / Low</th><th>Status</th><th>Source</th><th>Cross-check</th><th>Gate</th></tr></thead><tbody>${rows.map(({ symbol, r }) => {
+      if (r.error) return `<tr><td><strong>${symbol}</strong></td><td colspan="7" class="text-danger">${r.error}</td></tr>`;
+      const st = r.status, row = st.row;
+      return `<tr><td><strong>${symbol}</strong></td><td>${st.prevDate}</td><td>${row ? row.date : '—'}</td><td class="font-mono">${row ? `₹${calc.formatNumber(row.close)} / ₹${calc.formatNumber(row.low)}` : '—'}</td>
+        <td>${row ? row.status : '—'}</td><td>${row ? row.source : '—'}</td><td>${row && row.xcheck != null ? row.xcheck + '%' : '—'}</td>
+        <td>${st.ok ? '<span class="badge badge-success">OK</span>' : `<span class="badge badge-danger">STALE</span><div style="font-size:11px;color:var(--text-muted)">${st.reason}</div>`}</td></tr>`;
+    }).join('')}</tbody></table>`;
+    if (msg) msg.textContent = `Checked ${rows.length} symbols at ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}. Compare the close and low with TradingView's daily candle.`;
+  }
+
   function _pageData() {
     return `<div class="settings-page">
       <div class="settings-section-header">Data Management</div>
@@ -1887,5 +1965,5 @@ const settingsModule = (() => {
     await _showPage(_activePage);
   }
 
-  return { init, _goPage, _saveExecution, _decideIntent, _requestBrokerSync, _proposeStop, _saveGeneral, _saveTrading, _saveRisk, _saveCharges, _calcCharges, _saveAlerts, _testTelegram, _connectTelegramButtons, _testTelegramApproval, _openLifecycleSettings, _openStrategyEditor, _deleteStrategy, _saveDefaultStrategy, _exportData, _importData, _checkUpdates, _verifySystem, _resetApp, _resetPage, _filterFormulas, _showChargesModal, _resetGovtCharges, _toggleExchange, _umToggle, _umExpandAll, _umCollapseAll };
+  return { init, _goPage, _saveFeed, _feedBackfill, _feedCheck, _saveExecution, _decideIntent, _requestBrokerSync, _proposeStop, _saveGeneral, _saveTrading, _saveRisk, _saveCharges, _calcCharges, _saveAlerts, _testTelegram, _connectTelegramButtons, _testTelegramApproval, _openLifecycleSettings, _openStrategyEditor, _deleteStrategy, _saveDefaultStrategy, _exportData, _importData, _checkUpdates, _verifySystem, _resetApp, _resetPage, _filterFormulas, _showChargesModal, _resetGovtCharges, _toggleExchange, _umToggle, _umExpandAll, _umCollapseAll };
 })();

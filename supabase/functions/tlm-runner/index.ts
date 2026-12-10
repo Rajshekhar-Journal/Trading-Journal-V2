@@ -23,6 +23,7 @@ import '../_shared/engine/tlm-engine.js';
 import '../_shared/engine/strategies.js';
 import '../_shared/engine/chartbook.js';
 import '../_shared/engine/market-data.js';
+import '../_shared/engine/candle-store.js';
 import '../_shared/engine/alert-service.js';
 import '../_shared/engine/executors.js';
 import '../_shared/engine/guards.js';
@@ -119,13 +120,15 @@ async function runUser(uid: string, force: boolean) {
     const errors = G.TLMRunner.lastErrors().length;
     // Chartbook: entry/add charts during the day, final + exit charts after the close (cheap when nothing is due).
     const charts = await G.TLMRunner.captureCharts({ limit: 10 }).catch((e: Error) => ({ saved: 0, failed: 1, remaining: 0, error: e.message }));
+    // Stored daily candles (Settings → Price Data): 15:35 provisional, 16:10 final. Cheap when nothing is due.
+    const candles = await G.TLMRunner.eodCandles().catch((e: Error) => ({ ran: false, error: e.message }));
     // Auto Trade Engine: gateway-offline / login / protection alerts, and Telegram for alerts the gateway queued. Read-only checks.
     const watch = await G.db.getSettings().then((settings: unknown) => G.TLMExecWatch.run({ settings }))
       .catch((e: Error) => { console.error('exec-watch failed', e.message); return { outbox: 0, raised: [] }; });
     // Auto Trade Engine: write completed buys / revised stops into the journal, then propose the stop GTT for the new quantity.
     const fills = await G.db.getSettings().then((settings: unknown) => G.TLMFills.run({ settings }))
       .catch((e: Error) => { console.error('fill booking failed', e.message); return { booked: 0, stops: [], notBooked: 0 }; });
-    return { ran, errors, charts, watch, fills };
+    return { ran, errors, charts, candles, watch, fills };
   });
 }
 
